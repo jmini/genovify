@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>User guide</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">Genovify</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html" class="current" aria-current="page">User guide</a></li>
+<li><details><summary>Reference</summary>
+<ul>
+<li><a href="java-dsl.html">Write Java code</a></li>
+<li><a href="integration.html">Generate in your build</a></li>
+<li><a href="java-coverage.html">Java coverage</a></li>
+<li><a href="other-languages.html">Kotlin and TypeScript</a></li>
+<li><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a></li>
+</ul></details></li>
+<li><a href="comparison.html">Comparison</a></li>
+<li><details><summary>Project</summary>
+<ul>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="adr/index.html">Decision records</a></li>
+<li><a href="build.html">Build and release</a></li>
+<li><a href="https://github.com/jmini/genovify">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>User guide</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-30</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">User guide</a></span><ul class="sectlevel1">
+<li><a href="#before-you-start">Before you start</a></li>
+<li><a href="#create-the-project">Create the project</a></li>
+<li><a href="#write-the-generator">Write the generator</a></li>
+<li><a href="#run-the-generator">Run the generator</a></li>
+<li><a href="#use-the-generated-code">Use the generated code</a></li>
+<li><a href="#change-something">Change something</a></li>
+<li><a href="#next">Next</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Genovify is a Kotlin library to write <em>generators</em>: programs which write Java source files. You need one when the code depends on data, for example the classes of an API from its description.
+In this guide you write a small generator, which makes an enum of currencies from a table. You run it with Gradle, and use the class that it generates.</p>
+</div>
+<div class="paragraph">
+<p>You do not need to know much of <a href="https://kotlinlang.org">Kotlin</a>, the examples have all that is needed. To know if Genovify is the right choice, see the <a href="comparison.html">comparison with other ways to generate code</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="before-you-start"><a class="anchor" href="#before-you-start"></a>Before you start</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>You need:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Java 17 or later, for example from <a href="https://adoptium.net">Adoptium</a>. <code>java -version</code> shows the version.</p>
+</li>
+<li>
+<p><a href="https://gradle.org/install/">Gradle</a>, to create the project. It then uses its own copy, the Gradle wrapper.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>At the end, the project has these files. It is also in the repository of Genovify, in the folder <a href="https://github.com/jmini/genovify/tree/main/examples/currencies"><code>examples/currencies</code></a>, without the wrapper and with the additions of <a href="integration.html">Generate in your build</a>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>currencies
+├── build.gradle
+├── currencies.csv                              the data
+├── gradle/wrapper                              the Gradle wrapper
+├── gradlew, gradlew.bat                        the Gradle wrapper
+├── settings.gradle
+└── src
+    ├── generator/kotlin/example
+    │   └── GenerateCurrency.kt                 your generator
+    └── main/java/example
+        ├── Currency.java                       generated
+        └── Main.java                           your program</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="create-the-project"><a class="anchor" href="#create-the-project"></a>Create the project</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Create an empty folder <code>currencies</code>. All the files are created in it, and all the commands are run in it.</p>
+</div>
+<div class="paragraph">
+<p>Create <code>currencies.csv</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>code,label,digits
+CHF,Swiss Franc,2
+EUR,Euro,2
+JPY,Japanese Yen,0</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Create <code>settings.gradle</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-groovy" data-lang="groovy">rootProject.name = 'currencies'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Create <code>build.gradle</code>. The generator has its own source set: your program needs neither Genovify nor Kotlin to run.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-groovy" data-lang="groovy">plugins {
+    id 'java'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.21'
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    generator // your generator, it is not in the program
+}
+
+dependencies {
+    generatorImplementation 'fr.jmini.genovify:genovify-java:1.0.0'
+}
+
+tasks.register('generate', JavaExec) {
+    classpath = sourceSets.generator.runtimeClasspath
+    mainClass = 'example.GenerateCurrencyKt'
+}
+
+compileJava {
+    mustRunAfter 'generate' // for './gradlew generate run'
+}
+
+tasks.register('run', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'example.Main'
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Create the Gradle wrapper:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-shell" data-lang="shell">gradle wrapper --gradle-version 9.8.2</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="write-the-generator"><a class="anchor" href="#write-the-generator"></a>Write the generator</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Create <code>src/generator/kotlin/example/GenerateCurrency.kt</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">package example
+
+import fr.jmini.genovify.core.SourceFile
+import fr.jmini.genovify.java.FINAL
+import fr.jmini.genovify.java.PRIVATE
+import fr.jmini.genovify.java.javaEnum
+import fr.jmini.genovify.java.literal
+import fr.jmini.genovify.java.type
+import java.nio.file.Files
+import java.nio.file.Path
+
+private val STRING = type("java.lang.String")
+private val DECIMAL = type("java.math.BigDecimal") <i class="conum" data-value="1"></i><b>(1)</b>
+private val ROUNDING = type("java.math.RoundingMode")
+
+fun main() { <i class="conum" data-value="2"></i><b>(2)</b>
+    val rows = Files.readAllLines(Path.of("currencies.csv")).drop(1).map { it.split(",") }
+    currencyFile(rows).writeTo(Path.of("src/main/java"))
+}
+
+fun currencyFile(rows: List&lt;List&lt;String&gt;&gt;): SourceFile =
+    javaEnum("example", "Currency") { <i class="conum" data-value="3"></i><b>(3)</b>
+        javadoc("Generated from currencies.csv, do not edit.")
+        for ((code, label, digits) in rows) { <i class="conum" data-value="4"></i><b>(4)</b>
+            constant(code, literal(label), digits) <i class="conum" data-value="5"></i><b>(5)</b>
+        }
+
+        val label = field("label", STRING, modifiers = PRIVATE + FINAL) <i class="conum" data-value="6"></i><b>(6)</b>
+        val digits = field("digits", "int", modifiers = PRIVATE + FINAL)
+        constructor {
+            val labelParameter = parameter("label", STRING)
+            val digitsParameter = parameter("digits", "int")
+            body {
+                code("this.$label = $labelParameter;") <i class="conum" data-value="7"></i><b>(7)</b>
+                code("this.$digits = $digitsParameter;")
+            }
+        }
+
+        method("getLabel", returns = STRING) {
+            body { return_(label) }
+        }
+
+        method("format", returns = STRING) {
+            val amount = parameter("amount", DECIMAL)
+            body {
+                if_("$amount == null") { <i class="conum" data-value="8"></i><b>(8)</b>
+                    return_(literal(""))
+                }
+                val rounded = localVar("rounded", DECIMAL, "$amount.setScale($digits, $ROUNDING.HALF_UP)")
+                return_("$rounded + ${literal(" ")} + name()")
+            }
+        }
+    }</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>A Java type, with its qualified name. Used in a text or as a parameter, it gives the simple name and adds the import.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>Reads the data, and writes the file in the source folder.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>Describes the file, and returns it. There is also <code>javaClass</code>, <code>javaInterface</code> and <code>javaRecord</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>An ordinary loop of Kotlin. It runs in the generator, and calls <code>constant</code> once for each line of the table.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td><code>literal</code> gives a text of the generated code, with its quotes: <code>"Swiss Franc"</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="6"></i><b>6</b></td>
+<td>Adds a field, and returns it. <code>$label</code> in a text is then the name of this field.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="7"></i><b>7</b></td>
+<td>A statement of the generated code, written as text.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="8"></i><b>8</b></td>
+<td>The statements with a block or a name have a function: <code>if_</code>, <code>return_</code>, <code>localVar</code>. The underscore is for the words that Kotlin or Java reserve.</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="run-the-generator"><a class="anchor" href="#run-the-generator"></a>Run the generator</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-shell" data-lang="shell">./gradlew generate</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>It writes <code>src/main/java/example/Currency.java</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">package example;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+/**
+ * Generated from currencies.csv, do not edit.
+ */
+public enum Currency {
+
+    CHF("Swiss Franc", 2),
+    EUR("Euro", 2),
+    JPY("Japanese Yen", 0);
+
+    private final String label;
+
+    private final int digits;
+
+    Currency(String label, int digits) {
+        this.label = label;
+        this.digits = digits;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    public String format(BigDecimal amount) {
+        if (amount == null) {
+            return "";
+        }
+        BigDecimal rounded = amount.setScale(digits, RoundingMode.HALF_UP);
+        return rounded + " " + name();
+    }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="use-the-generated-code"><a class="anchor" href="#use-the-generated-code"></a>Use the generated code</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>It is a class as any other. Create <code>src/main/java/example/Main.java</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">package example;
+
+import java.math.BigDecimal;
+
+public class Main {
+
+    public static void main(String[] args) {
+        BigDecimal amount = new BigDecimal("1234.567");
+        for (Currency currency : Currency.values()) {
+            System.out.println(currency.getLabel() + ": " + currency.format(amount));
+        }
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-shell" data-lang="shell">./gradlew run</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Swiss Franc: 1234.57 CHF
+Euro: 1234.57 EUR
+Japanese Yen: 1235 JPY</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Commit the generated file with the rest: the project compiles without running the generator, and git shows what a change of the generator does.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="change-something"><a class="anchor" href="#change-something"></a>Change something</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Add the line <code>USD,US Dollar,2</code> to <code>currencies.csv</code>, and run <code>./gradlew generate run</code>. The enum has a new constant.</p>
+</div>
+<div class="paragraph">
+<p>Now make a mistake in the generator, and run it again. Undo each mistake before the next one:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Rename <code>val rounded</code> to <code>val result</code>, without the text <code>"$rounded + .."</code>: the generator does not compile.</p>
+</li>
+<li>
+<p>Declare a second variable <code>"amount"</code> with <code>localVar("amount", DECIMAL)</code>: the generator stops with <code>Name already in scope: amount</code>.</p>
+</li>
+<li>
+<p>Write <code>"$amount.setScal(..)"</code>: nothing stops the generator, the name of a method is text. <code>./gradlew generate run</code> fails when it compiles <code>Currency.java</code>.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The last one is the limit to know: <strong>compile the generated code</strong> in your build, as this project does. The generator is not compiled with <code>Currency.java</code>, so it can always run again and repair it.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="next"><a class="anchor" href="#next"></a>Next</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><a href="java-dsl.html">Write Java code</a>: types, declarations, statements, lambdas, and your own reusable parts</p>
+</li>
+<li>
+<p><a href="integration.html">Generate in your build</a>: delete the old files, check in a test that the generated files are up to date, and use a formatter</p>
+</li>
+<li>
+<p><a href="java-coverage.html">Java coverage</a>: the function for each element of the Java syntax</p>
+</li>
+<li>
+<p><a href="other-languages.html">Kotlin and TypeScript</a>: generate Kotlin or TypeScript</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-30 12:56:17 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

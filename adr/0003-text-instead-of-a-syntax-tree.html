@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>3. Write text with a small DSL, instead of building a syntax tree</title>
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/setup.js"></script><script defer src="../js/site.js"></script>
+<link rel="describedby" href="../llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="../index.html">Genovify</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="../user-guide.html">User guide</a></li>
+<li><details><summary>Reference</summary>
+<ul>
+<li><a href="../java-dsl.html">Write Java code</a></li>
+<li><a href="../integration.html">Generate in your build</a></li>
+<li><a href="../java-coverage.html">Java coverage</a></li>
+<li><a href="../other-languages.html">Kotlin and TypeScript</a></li>
+<li><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a></li>
+</ul></details></li>
+<li><a href="../comparison.html">Comparison</a></li>
+<li><details><summary class="current">Project</summary>
+<ul>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../adr/index.html" class="current" aria-current="true">Decision records</a></li>
+<li><a href="../build.html">Build and release</a></li>
+<li><a href="https://github.com/jmini/genovify">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>3. Write text with a small DSL, instead of building a syntax tree</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-30</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">3. Write text with a small DSL, instead of building a syntax tree</a></span><ul class="sectlevel1">
+<li><a href="#context">Context</a></li>
+<li><a href="#decision">Decision</a></li>
+<li><a href="#consequences">Consequences</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p><strong>Status:</strong> accepted<br>
+<strong>Date:</strong> 2026-12-27</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="context"><a class="anchor" href="#context"></a>Context</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The <em>DSL</em> is the functions of Genovify, such as <code>method</code> or <code>if_</code>. A <em>syntax tree</em> is a tree of objects, one for each element of the code.</p>
+</div>
+<div class="paragraph">
+<p>There are two families of libraries to generate source code: the ones which build a tree of the code and print it, and the ones which write text. Several approaches
+were tried on the same example before choosing, see <a href="../comparison.html">the details</a>:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>A model of the Java language</strong>, written for the purpose: one class for each element of the syntax, a generator builds a tree of these objects, and a writer prints it.<br>
+A variable of the generated code is an object of the generator, which is a real advantage. But the generator does not look like the generated code: a simple <code>if (x == null)</code> takes six
+lines. And each element of the syntax has to be added to the model, to the writer and to the tests.<br>
+It was also tried on a real generator, which writes a class of 746 lines. With the model it has 524 lines, with a small DSL which writes text 193, for exactly the same generated file.
+A part of the difference comes from Kotlin.</p>
+</li>
+<li>
+<p><strong>Text blocks of Java</strong>: easy to read, but Java has no interpolation. The names of the variables are in a map, and a wrong one is only found when the generator runs.</p>
+</li>
+<li>
+<p><strong>Templates of Kotlin</strong>, <code>"$service.read($id)"</code>: the form where the generated code is the easiest to see. A declaration can be forgotten, a variable can be used outside of its block, and
+a nested block of several lines breaks the indentation.</p>
+</li>
+<li>
+<p><strong>JavaParser</strong>: a complete model, maintained by others. It is a tree to build too, and it chooses the layout.</p>
+</li>
+<li>
+<p><strong>JavaPoet</strong>: text with <code>$N</code>, <code>$T</code> and <code>$L</code>, close to what is wanted. The arguments are matched by position, and a name is easily written as text.</p>
+</li>
+<li>
+<p><strong>Template engines</strong> (Velocity, Mustache, Handlebars, Qute): the template looks like the result, but they know nothing about imports, names or blocks.</p>
+</li>
+<li>
+<p><strong>Gizmo 2</strong>: generates bytecode. A variable of the generated code is a variable of the generator, and blocks are lambdas. This is the best experience for the writer of a generator.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="decision"><a class="anchor" href="#decision"></a>Decision</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The structure of the DSL comes from Gizmo 2, its result is text as with JavaPoet, and the texts are templates of Kotlin. There is no tree: a function writes its text at once.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="consequences"><a class="anchor" href="#consequences"></a>Consequences</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>A generator is read in the order of the generated code.</p>
+</li>
+<li>
+<p>The generated code can not be analysed or transformed afterwards. A parser does this better.</p>
+</li>
+<li>
+<p>What is written in a text is not checked. The generated code has to be compiled, see <a href="0011-generated-files-are-compiled-and-run.html">ADR 11</a>.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-30 12:56:17 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,460 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>TypeCreator</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    genovify
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">1.0.0
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":genovify-java/main">jvm</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":genovify-java/main" data-filter=":genovify-java/main">
+                                <span class="checkbox--icon"></span>
+                                jvm
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    genovify
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="genovify-java::fr.jmini.genovify.java/TypeCreator///PointingToDeclaration//1479624568">
+  <div class="breadcrumbs"><a href="../../index.html">genovify-java</a><span class="delimiter">/</span><a href="../index.html">fr.jmini.genovify.java</a><span class="delimiter">/</span><span class="current">TypeCreator</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Type</span><wbr><span><span>Creator</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">sealed </span><span class="token keyword">class </span><a href="index.html">TypeCreator</a> : <a href="../-members-creator/index.html">MembersCreator</a>, <a href="../-documented/index.html">Documented</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/jmini/genovify/blob/1.0.0/genovify-java/src/main/kotlin/fr/jmini/genovify/java/Types.kt#L100">source</a>)</span></span></div><p class="paragraph">A type with a name.</p><h4 class="tableheader">Inheritors</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../-constructible-creator/index.html">ConstructibleCreator</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../-interface-creator/index.html">InterfaceCreator</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../-annotation-type-creator/index.html">AnnotationTypeCreator</a></div></span></div><div></div></div></div></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="1110853835%2FProperties%2F1479624568" anchor-label="expressions" id="1110853835%2FProperties%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-members-creator/expressions.html"><span><span>expressions</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1110853835%2FProperties%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="../-members-creator/expressions.html">expressions</a><span class="token operator">: </span><a href="../-expressions/index.html">Expressions</a></div><div class="brief "><p class="paragraph">Used by the functions of this interface only.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-78923224%2FProperties%2F1479624568" anchor-label="placement" id="-78923224%2FProperties%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="placement.html"><span><span>placement</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-78923224%2FProperties%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="placement.html">placement</a><span class="token operator">: </span><a href="../-type-placement/index.html">TypePlacement</a></div><div class="brief "><p class="paragraph">Used by the functions of this interface only.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1616184897%2FProperties%2F1479624568" anchor-label="self" id="1616184897%2FProperties%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="self.html"><span><span>self</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1616184897%2FProperties%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">val </span><a href="self.html">self</a><span class="token operator">: </span><a href="../-java-type/index.html">JavaType</a></div><div class="brief "><p class="paragraph">The type itself, without type arguments.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="1330773634%2FFunctions%2F1479624568" anchor-label="annotation" id="1330773634%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-annotated/annotation.html"><span><span>annotation</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1330773634%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="../-annotated/annotation.html"><span class="token function">annotation</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">type<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-char-sequence/index.html">CharSequence</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">An annotation in Java syntax, without <code class="lang-kotlin">@</code>: see <a href="../annotation-of.html">annotationOf</a> for the values.</p></div><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="../-annotated/annotation.html"><span class="token function">annotation</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">type<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-char-sequence/index.html">CharSequence</a><span class="token punctuation">, </span></span><span class="parameter ">value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a></span></span><span class="token punctuation">)</span></div><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="../-annotated/annotation.html"><span class="token function">annotation</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">type<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-char-sequence/index.html">CharSequence</a><span class="token punctuation">, </span></span><span class="parameter ">first<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-pair/index.html">Pair</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">vararg </span>others<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-pair/index.html">Pair</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-232199715%2FFunctions%2F1479624568" anchor-label="annotationType" id="-232199715%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-type-container/annotation-type.html"><span>annotation</span><wbr><span><span>Type</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-232199715%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-type-container/annotation-type.html"><span class="token function">annotationType</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">modifiers<span class="token operator">: </span><a href="../-modifiers/index.html">Modifiers</a><span class="token operator"> = </span>defaultModifiers()<span class="token punctuation">, </span></span><span class="parameter ">content<span class="token operator">: </span><a href="../-annotation-type-creator/index.html">AnnotationTypeCreator</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator"> = </span>{}</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-java-type/index.html">JavaType</a></div><div class="brief "><p class="paragraph">Declares an annotation type, <code class="lang-kotlin">@interface</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-200368004%2FFunctions%2F1479624568" anchor-label="anonymousClass" id="-200368004%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-expression-container/anonymous-class.html"><span>anonymous</span><wbr><span><span>Class</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-200368004%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-expression-container/anonymous-class.html"><span class="token function">anonymousClass</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">type<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-char-sequence/index.html">CharSequence</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">vararg </span>arguments<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token punctuation">, </span></span><span class="parameter ">content<span class="token operator">: </span><a href="../-anonymous-class-creator/index.html">AnonymousClassCreator</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">new Type(arguments) { .. }</code></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-574877810%2FFunctions%2F1479624568" anchor-label="class_" id="-574877810%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-type-container/class_.html"><span>class_</span><wbr></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-574877810%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-type-container/class_.html"><span class="token function">class_</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">modifiers<span class="token operator">: </span><a href="../-modifiers/index.html">Modifiers</a><span class="token operator"> = </span>defaultModifiers(static = true)<span class="token punctuation">, </span></span><span class="parameter ">content<span class="token operator">: </span><a href="../-class-creator/index.html">ClassCreator</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator"> = </span>{}</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-java-type/index.html">JavaType</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1612397405%2FFunctions%2F1479624568" anchor-label="code" id="1612397405%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-members-creator/code.html"><span><span>code</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1612397405%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../-members-creator/code.html"><span class="token function">code</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">text<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A member as free text, one or more lines.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="402569245%2FFunctions%2F1479624568" anchor-label="comment" id="402569245%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-members-creator/comment.html"><span><span>comment</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="402569245%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../-members-creator/comment.html"><span class="token function">comment</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">text<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A line comment before the next member, or at the end.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1574331836%2FFunctions%2F1479624568" anchor-label="enum_" id="-1574331836%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-type-container/enum_.html"><span>enum_</span><wbr></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1574331836%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-type-container/enum_.html"><span class="token function">enum_</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">modifiers<span class="token operator">: </span><a href="../-modifiers/index.html">Modifiers</a><span class="token operator"> = </span>defaultModifiers()<span class="token punctuation">, </span></span><span class="parameter ">content<span class="token operator">: </span><a href="../-enum-creator/index.html">EnumCreator</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator"> = </span>{}</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-java-type/index.html">JavaType</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="426487643%2FFunctions%2F1479624568" anchor-label="field" id="426487643%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-members-creator/field.html"><span><span>field</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="426487643%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../-members-creator/field.html"><span class="token function">field</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">type<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-char-sequence/index.html">CharSequence</a><span class="token punctuation">, </span></span><span class="parameter ">value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">modifiers<span class="token operator">: </span><a href="../-modifiers/index.html">Modifiers</a><span class="token operator"> = </span>defaultFieldModifiers<span class="token punctuation">, </span></span><span class="parameter ">details<span class="token operator">: </span><a href="../-field-creator/index.html">FieldCreator</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator"> = </span>{}</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-variable/index.html">Variable</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="11966057%2FFunctions%2F1479624568" anchor-label="instanceInitializer" id="11966057%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-members-creator/instance-initializer.html"><span>instance</span><wbr><span><span>Initializer</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="11966057%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../-members-creator/instance-initializer.html"><span class="token function">instanceInitializer</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">content<span class="token operator">: </span><a href="../-java-block/index.html">JavaBlock</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">{ .. }</code>, executed before each constructor.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="9549870%2FFunctions%2F1479624568" anchor-label="interface_" id="9549870%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-type-container/interface_.html"><span>interface_</span><wbr></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="9549870%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-type-container/interface_.html"><span class="token function">interface_</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">modifiers<span class="token operator">: </span><a href="../-modifiers/index.html">Modifiers</a><span class="token operator"> = </span>defaultModifiers()<span class="token punctuation">, </span></span><span class="parameter ">content<span class="token operator">: </span><a href="../-interface-creator/index.html">InterfaceCreator</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator"> = </span>{}</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-java-type/index.html">JavaType</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2094714949%2FFunctions%2F1479624568" anchor-label="javadoc" id="-2094714949%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-documented/javadoc.html"><span><span>javadoc</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2094714949%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="../-documented/javadoc.html"><span class="token function">javadoc</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">text<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">The content of the Javadoc comment, one or more lines. It is HTML: use <a href="../javadoc-text.html">javadocText</a> for a text which comes from somewhere else.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="956844408%2FFunctions%2F1479624568" anchor-label="lambda" id="956844408%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-expression-container/lambda.html"><span><span>lambda</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="956844408%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-expression-container/lambda.html"><span class="token function">lambda</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">body<span class="token operator">: </span><a href="../-java-block/index.html">JavaBlock</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">() -&gt; { .. }</code></p></div><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-expression-container/lambda.html"><span class="token function">lambda</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">body<span class="token operator">: </span><a href="../-java-block/index.html">JavaBlock</a><span class="token punctuation">.</span><span class="token punctuation">(</span><a href="../-variable/index.html">Variable</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">name -&gt; { .. }</code></p></div><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-expression-container/lambda.html"><span class="token function">lambda</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">first<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">second<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">body<span class="token operator">: </span><a href="../-java-block/index.html">JavaBlock</a><span class="token punctuation">.</span><span class="token punctuation">(</span><a href="../-variable/index.html">Variable</a><span class="token punctuation">, </span><a href="../-variable/index.html">Variable</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">(first, second) -&gt; { .. }</code></p></div><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-expression-container/lambda.html"><span class="token function">lambda</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">first<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">second<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">third<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">body<span class="token operator">: </span><a href="../-java-block/index.html">JavaBlock</a><span class="token punctuation">.</span><span class="token punctuation">(</span><a href="../-variable/index.html">Variable</a><span class="token punctuation">, </span><a href="../-variable/index.html">Variable</a><span class="token punctuation">, </span><a href="../-variable/index.html">Variable</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">(first, second, third) -&gt; { .. }</code></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1159076500%2FFunctions%2F1479624568" anchor-label="lambdaOf" id="1159076500%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-expression-container/lambda-of.html"><span>lambda</span><wbr><span><span>Of</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1159076500%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-expression-container/lambda-of.html"><span class="token function">lambdaOf</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">body<span class="token operator">: </span><a href="../-java-block/index.html">JavaBlock</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">() -&gt; body</code></p></div><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-expression-container/lambda-of.html"><span class="token function">lambdaOf</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">body<span class="token operator">: </span><a href="../-java-block/index.html">JavaBlock</a><span class="token punctuation">.</span><span class="token punctuation">(</span><a href="../-variable/index.html">Variable</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">name -&gt; body</code></p></div><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-expression-container/lambda-of.html"><span class="token function">lambdaOf</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">first<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">second<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">body<span class="token operator">: </span><a href="../-java-block/index.html">JavaBlock</a><span class="token punctuation">.</span><span class="token punctuation">(</span><a href="../-variable/index.html">Variable</a><span class="token punctuation">, </span><a href="../-variable/index.html">Variable</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">(first, second) -&gt; body</code></p></div><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-expression-container/lambda-of.html"><span class="token function">lambdaOf</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">first<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">second<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">third<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">body<span class="token operator">: </span><a href="../-java-block/index.html">JavaBlock</a><span class="token punctuation">.</span><span class="token punctuation">(</span><a href="../-variable/index.html">Variable</a><span class="token punctuation">, </span><a href="../-variable/index.html">Variable</a><span class="token punctuation">, </span><a href="../-variable/index.html">Variable</a><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">(first, second, third) -&gt; body</code></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-416629492%2FFunctions%2F1479624568" anchor-label="markdownJavadoc" id="-416629492%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-documented/markdown-javadoc.html"><span>markdown</span><wbr><span><span>Javadoc</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-416629492%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="../-documented/markdown-javadoc.html"><span class="token function">markdownJavadoc</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">text<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A Javadoc comment in Markdown (Java 23): one <code class="lang-kotlin">///</code> for each line.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-350354070%2FFunctions%2F1479624568" anchor-label="method" id="-350354070%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-members-creator/method.html"><span><span>method</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-350354070%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="../-members-creator/method.html"><span class="token function">method</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">returns<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-char-sequence/index.html">CharSequence</a><span class="token operator"> = </span><span class="token string">"void"</span><span class="token punctuation">, </span></span><span class="parameter ">modifiers<span class="token operator">: </span><a href="../-modifiers/index.html">Modifiers</a><span class="token operator"> = </span>defaultMethodModifiers<span class="token punctuation">, </span></span><span class="parameter ">content<span class="token operator">: </span><a href="../-method-creator/index.html">MethodCreator</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A method without <a href="../-parameters-creator/body.html">body</a> must be abstract or native.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1535091300%2FFunctions%2F1479624568" anchor-label="record_" id="1535091300%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-type-container/record_.html"><span>record_</span><wbr></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1535091300%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-type-container/record_.html"><span class="token function">record_</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">modifiers<span class="token operator">: </span><a href="../-modifiers/index.html">Modifiers</a><span class="token operator"> = </span>defaultModifiers()<span class="token punctuation">, </span></span><span class="parameter ">content<span class="token operator">: </span><a href="../-record-creator/index.html">RecordCreator</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a><span class="token operator"> = </span>{}</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-java-type/index.html">JavaType</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1381068962%2FFunctions%2F1479624568" anchor-label="switchOf" id="1381068962%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-expression-container/switch-of.html"><span>switch</span><wbr><span><span>Of</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1381068962%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-expression-container/switch-of.html"><span class="token function">switchOf</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">selector<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token punctuation">, </span></span><span class="parameter ">content<span class="token operator">: </span><a href="../-switch-creator/index.html">SwitchCreator</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">switch (selector) { .. }</code> as an expression (Java 14).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="816934095%2FFunctions%2F1479624568" anchor-label="typedLambda" id="816934095%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="../-expression-container/typed-lambda.html"><span>typed</span><wbr><span><span>Lambda</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="816934095%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="../-expression-container/typed-lambda.html"><span class="token function">typedLambda</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">content<span class="token operator">: </span><a href="../-lambda-creator/index.html">LambdaCreator</a><span class="token punctuation">.</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html">Unit</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">(Type name, ..) -&gt; { .. }</code>: the parameters have a type, and their number is not limited.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="880417771%2FFunctions%2F1479624568" anchor-label="typeParameter" id="880417771%2FFunctions%2F1479624568" data-filterable-set=":genovify-java/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":genovify-java/main" data-filterable-set=":genovify-java/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="type-parameter.html"><span>type</span><wbr><span><span>Parameter</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="880417771%2FFunctions%2F1479624568"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":genovify-java/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="type-parameter.html"><span class="token function">typeParameter</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">vararg </span>bounds<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-char-sequence/index.html">CharSequence</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="../-java-type/index.html">JavaType</a></div><div class="brief "><p class="paragraph">Declares a type parameter: <code class="lang-kotlin">typeParameter("T", "java.lang.Number")</code> for <code class="lang-kotlin">&lt;T extends Number&gt;</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

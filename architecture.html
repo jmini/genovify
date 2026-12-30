@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Architecture</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">Genovify</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html">User guide</a></li>
+<li><details><summary>Reference</summary>
+<ul>
+<li><a href="java-dsl.html">Write Java code</a></li>
+<li><a href="integration.html">Generate in your build</a></li>
+<li><a href="java-coverage.html">Java coverage</a></li>
+<li><a href="other-languages.html">Kotlin and TypeScript</a></li>
+<li><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a></li>
+</ul></details></li>
+<li><a href="comparison.html">Comparison</a></li>
+<li><details><summary class="current">Project</summary>
+<ul>
+<li><a href="architecture.html" class="current" aria-current="page">Architecture</a></li>
+<li><a href="adr/index.html">Decision records</a></li>
+<li><a href="build.html">Build and release</a></li>
+<li><a href="https://github.com/jmini/genovify">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>Architecture</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-30</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">Architecture</a></span><ul class="sectlevel1">
+<li><a href="#modules">Modules</a></li>
+<li><a href="#from-the-generator-to-the-file">From the generator to the file</a></li>
+<li><a href="#core">Core</a></li>
+<li><a href="#java">Java</a></li>
+<li><a href="#add-a-language">Add a language</a></li>
+<li><a href="#tests">Tests</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Genovify is a Kotlin library to write <em>generators</em>: programs which write Java files, with functions such as <code>javaClass</code> or <code>if_</code>. To write one, read the <a href="user-guide.html">user guide</a>.
+This page is for the contributors, it explains how Genovify works inside. It uses these words:</p>
+</div>
+<div class="dlist">
+<dl>
+<dt class="hdlist1"><em>Creator</em></dt>
+<dd>
+<p>The object behind a block of the generator, on which the functions are called: <code>ClassCreator</code> in <code>javaClass(..) { }</code>, <code>JavaBlock</code> in <code>body { }</code>.</p>
+</dd>
+<dt class="hdlist1"><em>Reference</em></dt>
+<dd>
+<p>A type in a text, until the file is complete and its final name is known.</p>
+</dd>
+<dt class="hdlist1"><em>Marker</em></dt>
+<dd>
+<p>How a reference is written in the text: the qualified name between two special characters.</p>
+</dd>
+<dt class="hdlist1"><em>Fixture</em></dt>
+<dd>
+<p>A generated file which is committed, and which the tests use as the expected result.</p>
+</dd>
+</dl>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="modules"><a class="anchor" href="#modules"></a>Modules</h2>
+<div class="sectionbody">
+<div class="imageblock">
+<div class="content">
+<img src="modules.svg" alt="modules" width="621" height="215">
+</div>
+</div>
+<div class="paragraph">
+<p>All the arrows mean "depends on".</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Module</th>
+<th class="tableblock halign-left valign-top">Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>genovify-core</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">What does not depend on the generated language: names and scopes, references, blocks, layout, generated files</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>genovify-java</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The Java DSL: everything the syntax has, nothing which is only convenient</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>genovify-java-beans</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reusable parts on top of the Java DSL, for beans. It only uses public functions, others can be written the same way</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>genovify-testing</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compares generated files with a source folder and updates them</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="from-the-generator-to-the-file"><a class="anchor" href="#from-the-generator-to-the-file"></a>From the generator to the file</h2>
+<div class="sectionbody">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>The creators run in the order of the generator.</strong> Each function adds a text to its creator: a statement to a <code>JavaBlock</code>, a member to
+a <code>ClassCreator</code>. There is no syntax tree, the text of a nested block is complete when the block ends.</p>
+</li>
+<li>
+<p><strong>A type is written as a reference</strong>: <code>$ACCOUNT</code> gives the qualified name between two characters of the Unicode private use area,
+which no source code uses. Meanwhile the <code>JavaContext</code> collects what the file declares: types, type parameters, names of members and variables.</p>
+</li>
+<li>
+<p><strong>When everything is known, <code>JavaImports</code> gives a name to each reference</strong>: simple name, with or without import, or qualified name.
+The references are replaced, and the header is written.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>The references are why a type can be used before it is declared, why a constant such as <code>val ACCOUNT = type("..")</code> can be shared
+between files, and why a type which is not used is not imported.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="core"><a class="anchor" href="#core"></a>Core</h2>
+<div class="sectionbody">
+<div class="dlist">
+<dl>
+<dt class="hdlist1"><code>References</code></dt>
+<dd>
+<p>Writes, finds and replaces the markers. The identifier is chosen by the language: <code>java.util.List</code> for Java and Kotlin,
+<code>/model/account#Account</code> for TypeScript.</p>
+</dd>
+<dt class="hdlist1"><code>Scope</code>, <code>Name</code></dt>
+<dd>
+<p>The names which are visible in a block. Declaring a name twice is an error, also in a nested block.</p>
+</dd>
+<dt class="hdlist1"><code>BlockCreator</code></dt>
+<dd>
+<p>The statements common to the languages with braces: <code>if_</code>, <code>while_</code>, <code>doWhile</code>, <code>return_</code>, <code>break_</code>, <code>continue_</code>, <code>code</code>, <code>comment</code>.
+A language extends it with its own type for the nested blocks, and gives the end of a statement: <code>;</code> or nothing.<br>
+It also keeps two rules: no statement can be added to a block while a nested block is open, and <code>else_</code> must follow its <code>if_</code>.</p>
+</dd>
+<dt class="hdlist1"><code>Layout</code></dt>
+<dd>
+<p>Indentation, braces, comments.</p>
+</dd>
+<dt class="hdlist1"><code>SourceFile</code></dt>
+<dd>
+<p>A path and a content.</p>
+</dd>
+<dt class="hdlist1"><code>GeneratedFolders</code></dt>
+<dd>
+<p>Writes the files into folders with only generated files, and deletes the ones of a previous run.</p>
+</dd>
+</dl>
+</div>
+<div class="paragraph">
+<p>What is <strong>not</strong> in the core, because the languages differ too much: how a type is written and imported, the declarations and their parameters, <code>for</code>, <code>try</code>, <code>switch</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="java"><a class="anchor" href="#java"></a>Java</h2>
+<div class="sectionbody">
+<div class="dlist">
+<dl>
+<dt class="hdlist1"><code>JavaFiles</code></dt>
+<dd>
+<p>The entry points (<code>javaClass</code>, &#8230;&#8203;) and the rendering of a file.</p>
+</dd>
+<dt class="hdlist1"><code>JavaType</code>, <code>JavaImports</code></dt>
+<dd>
+<p>The references to the types, and how they are written.</p>
+</dd>
+<dt class="hdlist1"><code>Types</code>, <code>Executables</code>, <code>Annotated</code></dt>
+<dd>
+<p>The creators of the types, of their members, and what can be annotated.</p>
+</dd>
+<dt class="hdlist1"><code>TypeContainer</code></dt>
+<dd>
+<p>Where a type can be declared: file, type, block.</p>
+</dd>
+<dt class="hdlist1"><code>JavaBlock</code></dt>
+<dd>
+<p>The statements which are not in the core.</p>
+</dd>
+<dt class="hdlist1"><code>ExpressionContainer</code></dt>
+<dd>
+<p>The expressions which need a function: lambda, <code>switch</code>, anonymous class.</p>
+</dd>
+<dt class="hdlist1"><code>Literals</code></dt>
+<dd>
+<p>Literals and text blocks.</p>
+</dd>
+</dl>
+</div>
+<div class="paragraph">
+<p><code>@GenovifyDsl</code> is a <code>DslMarker</code>: in a nested block, the functions of the outer creators can not be called by accident.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="add-a-language"><a class="anchor" href="#add-a-language"></a>Add a language</h2>
+<div class="sectionbody">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>An object or a function to write a reference, and the function which replaces the references and writes the imports.</p>
+</li>
+<li>
+<p>A subclass of <code>BlockCreator</code> with the specific statements.</p>
+</li>
+<li>
+<p>The creators of the declarations.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p><code>genovify-typescript</code> is the smallest example.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="tests"><a class="anchor" href="#tests"></a>Tests</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Folder</th>
+<th class="tableblock halign-left valign-top">Task</th>
+<th class="tableblock halign-left valign-top">Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>src/test</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>test</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Runs the generators, and compares with <code>src/fixture</code>. Does not depend on <code>src/fixture</code>: a generated file which does not compile never blocks its generator</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>src/fixture</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The generated files, and some classes written by hand (<code>fixture.model</code>)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>src/fixtureTest</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>fixtureTest</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compiles <code>src/fixture</code>, then runs the generated code</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The TypeScript files are checked by the TypeScript compiler, which runs in the JVM with <a href="https://github.com/caoccao/Javet">Javet</a>: Node.js is not needed.
+They are not run.</p>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-30 12:56:17 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

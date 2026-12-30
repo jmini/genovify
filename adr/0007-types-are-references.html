@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>7. Types are references, resolved when the file is rendered</title>
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/setup.js"></script><script defer src="../js/site.js"></script>
+<link rel="describedby" href="../llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="../index.html">Genovify</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="../user-guide.html">User guide</a></li>
+<li><details><summary>Reference</summary>
+<ul>
+<li><a href="../java-dsl.html">Write Java code</a></li>
+<li><a href="../integration.html">Generate in your build</a></li>
+<li><a href="../java-coverage.html">Java coverage</a></li>
+<li><a href="../other-languages.html">Kotlin and TypeScript</a></li>
+<li><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a></li>
+</ul></details></li>
+<li><a href="../comparison.html">Comparison</a></li>
+<li><details><summary class="current">Project</summary>
+<ul>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../adr/index.html" class="current" aria-current="true">Decision records</a></li>
+<li><a href="../build.html">Build and release</a></li>
+<li><a href="https://github.com/jmini/genovify">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>7. Types are references, resolved when the file is rendered</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-30</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">7. Types are references, resolved when the file is rendered</a></span><ul class="sectlevel1">
+<li><a href="#context">Context</a></li>
+<li><a href="#decision">Decision</a></li>
+<li><a href="#consequences">Consequences</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p><strong>Status:</strong> accepted<br>
+<strong>Date:</strong> 2026-12-27</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="context"><a class="anchor" href="#context"></a>Context</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A <em>creator</em> is the object on which the functions of a block are called, for example <code>ClassCreator</code> in <code>javaClass(..) { }</code>,
+and <em>free text</em> is code given to the function <code>code(..)</code>, which is written as it is.</p>
+</div>
+<div class="paragraph">
+<p>A type in the generated code is a simple name and an import. The name to write depends on the rest of the file: two types can have the same simple name.</p>
+</div>
+<div class="paragraph">
+<p>The obvious solution is a function of the creator, which registers the import and returns the name to write. The decision is then taken at the first usage:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>a type declared later in the file with the same simple name makes this decision wrong</p>
+</li>
+<li>
+<p>a type can not be shared between files, and a reusable part of a generator needs the creator only to write a type</p>
+</li>
+<li>
+<p>free text which uses <code>Integer</code> is wrong if another <code>Integer</code> was imported before</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="decision"><a class="anchor" href="#decision"></a>Decision</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>type("com.foo.Bar")</code> does not depend on a file. Its text is a marker with the qualified name, between two characters of the Unicode private use area.
+The markers are replaced when the whole file is known.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="consequences"><a class="anchor" href="#consequences"></a>Consequences</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><code>val ACCOUNT = type("com.foo.Account")</code> is used in any text: <code>"new $ACCOUNT($id)"</code>. This is the same principle as <a href="0005-generated-variable-is-a-variable-of-the-generator.html">ADR 5</a>.</p>
+</li>
+<li>
+<p>The types declared in the file, those of the same package and of <code>java.lang</code> have priority for the simple name.</p>
+</li>
+<li>
+<p>A member type is written with its top level type, which is imported: <code>Map.Entry</code>. <code>Entry</code> or <code>Builder</code> alone says little, and two <code>Builder</code> would be in conflict.
+The top level type is recognized by the upper case of the names: the usual naming conventions are expected.</p>
+</li>
+<li>
+<p>The annotations in the text of a type are moved to its last name, <code>Map.@Nullable Entry</code>. Those of <code>annotation(..)</code> are not moved: the generator
+does not know if they are allowed on a type.</p>
+</li>
+<li>
+<p>The text of a creator is not final before the file is rendered. A generator which transforms such a text (length, upper case) sees the markers.
+<code>literal</code> replaces them with the qualified names.</p>
+</li>
+<li>
+<p>A marker which was cut is an error when the file is rendered: it would be written as an invisible character. The other transformations are not detected.</p>
+</li>
+<li>
+<p>The characters <code>U+E000</code> and <code>U+E001</code> can not be written in a generated file. In a string literal, use their escape sequence.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-30 12:56:17 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

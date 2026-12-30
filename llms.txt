@@ -1,0 +1,26 @@
+# Genovify
+
+> Write source code generators which look like the code they generate.
+
+The text of the pages in one file, in AsciiDoc: [llms-full.txt](llms-full.txt)
+
+## Pages
+
+- [Genovify](index.html)
+- [User guide](user-guide.html)
+- [Comparison](comparison.html)
+
+## Reference
+
+- [Write Java code](java-dsl.html)
+- [Generate in your build](integration.html)
+- [Java coverage](java-coverage.html)
+- [Kotlin and TypeScript](other-languages.html)
+- [API documentation](https://jmini.github.io/genovify/api/index.html)
+
+## Project
+
+- [Architecture](architecture.html)
+- [Decision records](adr/index.html)
+- [Build and release](build.html)
+- [GitHub](https://github.com/jmini/genovify)

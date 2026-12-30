@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Generate in your build</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">Genovify</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html">User guide</a></li>
+<li><details><summary class="current">Reference</summary>
+<ul>
+<li><a href="java-dsl.html">Write Java code</a></li>
+<li><a href="integration.html" class="current" aria-current="page">Generate in your build</a></li>
+<li><a href="java-coverage.html">Java coverage</a></li>
+<li><a href="other-languages.html">Kotlin and TypeScript</a></li>
+<li><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a></li>
+</ul></details></li>
+<li><a href="comparison.html">Comparison</a></li>
+<li><details><summary>Project</summary>
+<ul>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="adr/index.html">Decision records</a></li>
+<li><a href="build.html">Build and release</a></li>
+<li><a href="https://github.com/jmini/genovify">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>Generate in your build</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-30</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">Generate in your build</a></span><ul class="sectlevel1">
+<li><a href="#requirements">Requirements</a></li>
+<li><a href="#folders">Delete the old files</a></li>
+<li><a href="#test">Check the generated files in a test</a></li>
+<li><a href="#formatter">With a formatter</a></li>
+<li><a href="#jbang">Without Gradle</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>A <em>generator</em> written with Genovify is a Kotlin program, and the Java files that it writes are committed with the sources of the project. This page is about the build of such a project: how to delete the old files,
+to check that the generated files are up to date, to use a formatter, and to run a generator without Gradle. If you have no generator yet, the <a href="user-guide.html">user guide</a> creates one, with a Gradle task to run it.</p>
+</div>
+<div class="paragraph">
+<p>The examples continue the project of this guide: its generator is in the source set <code>generator</code>, and the function <code>currencyFile(rows)</code> returns the generated file <code>Currency.java</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="requirements"><a class="anchor" href="#requirements"></a>Requirements</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Kotlin 2.4 or newer for the generators, and Java 17 or newer to run them. The generated code can be for an older version of Java.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="folders"><a class="anchor" href="#folders"></a>Delete the old files</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>writeTo</code> writes one file. When the names of the files depend on the data, a file of the previous run can remain. For folders with only generated files, give all the files to <code>GeneratedFolders</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">val files = listOf(currencyFile(rows)) <i class="conum" data-value="1"></i><b>(1)</b>
+val changes = GeneratedFolders(Path.of("src/main/java"), setOf("com/example/model")).write(files) <i class="conum" data-value="2"></i><b>(2)</b>
+println(changes) <i class="conum" data-value="3"></i><b>(3)</b></code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>All the generated files: what <code>javaClass</code>, <code>javaEnum</code>, &#8230;&#8203; return. The generated types must be in the package <code>com.example.model</code></td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>The source folder, and the folders with only generated files. The class is in the package <code>fr.jmini.genovify.core</code></td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>For example <code>12 files generated, 2 written, 1 deleted</code></td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+It <strong>deletes</strong> the other files of these folders. Do not use it for a folder which has files written by hand.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>In a <a href="#test">test</a>, <code>assertFolderUpToDate</code> does the same. Both delete only files with the same extension as a generated file, but not in the same folders:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 37.5%;">
+<col style="width: 37.5%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"><code>GeneratedFolders.write</code></th>
+<th class="tableblock halign-left valign-top"><code>GeneratedFiles.assertFolderUpToDate</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Module</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>genovify-core</code>, comes with <code>genovify-java</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>genovify-testing</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">You give</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Each folder. All the generated files are directly in one of them</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One folder. The generated files are in it or in its sub folders</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Deletes in</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Each of these folders, not in their sub folders</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">This folder, and each sub folder which has a generated file</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>So <code>assertFolderUpToDate</code> keeps the old files of a sub folder in which nothing is generated any more: delete them by hand.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="test"><a class="anchor" href="#test"></a>Check the generated files in a test</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>When a Gradle task runs the generator, somebody can change the generator and forget to run it, or edit a generated file by hand. A test finds both.</p>
+</div>
+<div class="paragraph">
+<p>Add this to the <code>build.gradle</code> of the user guide:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-groovy" data-lang="groovy">dependencies {
+    testImplementation sourceSets.generator.runtimeClasspath <i class="conum" data-value="1"></i><b>(1)</b>
+    testImplementation 'fr.jmini.genovify:genovify-testing:1.0.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.14.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    inputs.files('currencies.csv', 'src/main/java') <i class="conum" data-value="2"></i><b>(2)</b>
+}</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>The test calls the generator</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>The test reads these files: Gradle runs it again when they change</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>And create <code>src/test/kotlin/example/GenerateCurrencyTest.kt</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">package example
+
+import fr.jmini.genovify.testing.GeneratedFiles
+import org.junit.jupiter.api.Test
+import java.nio.file.Files
+import java.nio.file.Path
+
+class GenerateCurrencyTest {
+    @Test
+    fun currency() {
+        val rows = Files.readAllLines(Path.of("currencies.csv")).drop(1).map { it.split(",") }
+        GeneratedFiles.assertUpToDate(Path.of("src/main/java"), currencyFile(rows))
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Run it with <code>./gradlew test</code>:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>If the file is up to date, the test passes.</p>
+</li>
+<li>
+<p>If not, the test <strong>updates the file, then fails</strong>. Review the change with git, and run it again: it passes.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>So the test can replace the task <code>generate</code>. In the continuous integration, a failure means that a generated file was not committed.</p>
+</div>
+<div class="paragraph">
+<p>For folders with only generated files, <code>assertFolderUpToDate</code> also deletes the files of a previous run: see <a href="#folders">Delete the old files</a>.</p>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+Gradle compiles the program before it runs this test. If a mistake in the generator writes a file which does not compile, the test can not repair it: run <code>./gradlew generate</code>, which does not need the program.
+This is why the generator is in its own source set.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="formatter"><a class="anchor" href="#formatter"></a>With a formatter</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>If the project formats its sources, the formatter must not change the generated files: the test which compares them would fail.
+Genovify has settings of the Eclipse formatter which change nothing in a generated file: copy <a href="https://github.com/jmini/genovify/blob/main/.settings/org.eclipse.jdt.core.prefs"><code>.settings/org.eclipse.jdt.core.prefs</code></a> from its repository. With the Gradle plugin of <a href="https://github.com/diffplug/spotless">Spotless</a>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-groovy" data-lang="groovy">spotless {
+    java {
+        importOrder 'java', 'javax', 'org', 'com', '' <i class="conum" data-value="1"></i><b>(1)</b>
+        eclipse('4.35').configFile('.settings/org.eclipse.jdt.core.prefs')
+    }
+}</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>The default of <code>importGroups</code> in <code>JavaOptions</code></td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>These settings matter the most. The others are the layout of the generator, for example no indentation of <code>case</code>:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 60%;">
+<col style="width: 40%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Setting</th>
+<th class="tableblock halign-left valign-top">Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>compiler.source</code>, <code>compiler.compliance</code>, <code>compiler.codegen.targetPlatform</code>: the Java version of the generated code</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">With <code>1.8</code>, records and sealed types are damaged</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>formatter.lineSplit=9999</code>, <code>formatter.comment.line_length=9999</code>, <code>formatter.join_wrapped_lines=false</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The generator chooses where a line ends</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>formatter.alignment_for_selector_in_method_invocation=16</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Chained calls stay as they are written, on one line or several</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>formatter.alignment_for_enum_constants=49</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One constant per line</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>formatter.comment.insert_new_line_for_parameter=do not insert</code>, <code>formatter.comment.indent_parameter_description=false</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The Javadoc stays as it is written</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>With other settings, exclude the folder of the generated files with <code>targetExclude</code>.</p>
+</div>
+<div class="paragraph">
+<p>The Kotlin files generated by the <a href="other-languages.html">proof of concept for Kotlin</a> match the standard rules of ktlint.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="jbang"><a class="anchor" href="#jbang"></a>Without Gradle</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="https://www.jbang.dev">JBang</a> runs a Kotlin file as a script. This is useful if your project has another build tool. Add these lines at the start of <code>GenerateCurrency.kt</code>, the rest of the file does not change:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">///usr/bin/env jbang "$0" "$@" ; exit $?
+//JAVA 17+
+//KOTLIN 2.4.21
+//DEPS fr.jmini.genovify:genovify-java:1.0.0</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Run it in the folder of <code>currencies.csv</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-shell" data-lang="shell">jbang src/generator/kotlin/example/GenerateCurrency.kt</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-30 12:56:17 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

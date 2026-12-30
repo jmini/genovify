@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Write Java code</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">Genovify</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html">User guide</a></li>
+<li><details><summary class="current">Reference</summary>
+<ul>
+<li><a href="java-dsl.html" class="current" aria-current="page">Write Java code</a></li>
+<li><a href="integration.html">Generate in your build</a></li>
+<li><a href="java-coverage.html">Java coverage</a></li>
+<li><a href="other-languages.html">Kotlin and TypeScript</a></li>
+<li><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a></li>
+</ul></details></li>
+<li><a href="comparison.html">Comparison</a></li>
+<li><details><summary>Project</summary>
+<ul>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="adr/index.html">Decision records</a></li>
+<li><a href="build.html">Build and release</a></li>
+<li><a href="https://github.com/jmini/genovify">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>Write Java code</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-30</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">Write Java code</a></span><ul class="sectlevel1">
+<li><a href="#the-rule">The rule</a></li>
+<li><a href="#types">Types and imports</a></li>
+<li><a href="#classes-enums-records-interfaces">Classes, enums, records, interfaces</a></li>
+<li><a href="#javadoc">Javadoc</a></li>
+<li><a href="#annotations">Annotations</a></li>
+<li><a href="#statements">Statements</a></li>
+<li><a href="#expressions">Expressions</a></li>
+<li><a href="#reusable-parts">Reusable parts</a></li>
+<li><a href="#beans">Beans</a></li>
+<li><a href="#what-the-generator-detects">What the generator detects</a></li>
+<li><a href="#options">Options</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>With Genovify, a <em>generator</em> is a Kotlin program which writes Java files. It describes them with functions such as <code>javaClass</code>, <code>method</code> or <code>if_</code>. Together they are the <em>Java DSL</em>.
+This page is its reference, one topic after the other. To write a first generator, start with the <a href="user-guide.html">user guide</a>.</p>
+</div>
+<div class="paragraph">
+<p>A complete example. The Java types that the generated code uses come first. The package <code>fixture</code> is the one of the tests of Genovify, use yours:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">private val STRING = type("java.lang.String")
+private val LIST = type("java.util.List")
+private val ACCOUNT = type("fixture.model.Account")
+private val SERVICE = type("fixture.model.AccountService")
+private val NOT_FOUND = type("fixture.model.NotFoundException")</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>A function describes the file:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">private fun accountReaderFile() =
+    javaClass("fixture.guide", "AccountReader") {
+        method("load", returns = ACCOUNT) {
+            val service = parameter("accountService", SERVICE)
+            val id = parameter("id", STRING)
+            body {
+                val account = localVar("account", ACCOUNT, "$service.read($id)")
+                if_("$account == null") {
+                    throw_(NOT_FOUND, id)
+                }
+                return_(account)
+            }
+        }
+    }</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>accountReaderFile().writeTo(Path.of("src/main/java"))</code> writes it:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">package fixture.guide;
+
+import fixture.model.Account;
+import fixture.model.AccountService;
+import fixture.model.NotFoundException;
+
+public class AccountReader {
+
+    public Account load(AccountService accountService, String id) {
+        Account account = accountService.read(id);
+        if (account == null) {
+            throw new NotFoundException(id);
+        }
+        return account;
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The other examples of this page use the same types. They are included from the tests of Genovify: the generators are run, and the generated files are compiled.
+For the function of one element of the syntax, see the table of the <a href="java-coverage.html">Java coverage</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="the-rule"><a class="anchor" href="#the-rule"></a>The rule</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><strong>The structure is code.</strong> What declares a name or opens a block has a function: <code>method</code>, <code>localVar</code>, <code>if_</code>. The functions named after a Java keyword end with an underscore.</p>
+</li>
+<li>
+<p><strong>The expressions are text.</strong> A call, an operator or a field access is written as in Java: <code>"$service.read($id)"</code>.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Three words are used on this page:</p>
+</div>
+<div class="dlist">
+<dl>
+<dt class="hdlist1"><em>Block</em></dt>
+<dd>
+<p>What is between braces, in the generated code and in the generator: <code>if_("..") { }</code> opens a block.</p>
+</dd>
+<dt class="hdlist1"><em>Scope</em></dt>
+<dd>
+<p>The names which are visible at some place. A variable declared in a block is visible in this block and in the ones inside it.</p>
+</dd>
+<dt class="hdlist1"><em>Free text</em></dt>
+<dd>
+<p>Code given to the function <code>code(..)</code>, which is written as it is.</p>
+</dd>
+</dl>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="types"><a class="anchor" href="#types"></a>Types and imports</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A type is written with its qualified name. The generated file has the simple name and the import.
+A member type is written with its top level type: <code>java.util.Map.Entry</code> is <code>Map.Entry</code>, with the import of <code>java.util.Map</code>.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Where a type is expected</strong> (<code>returns</code>, the type of a variable, <code>throw_</code>, &#8230;&#8203;), give a <code>type(..)</code> or directly a text with
+qualified names: <code>"java.util.List&lt;? extends com.foo.Bar&gt;[]"</code>.</p>
+</li>
+<li>
+<p><strong>In any other text</strong>, use a <code>type(..)</code>: <code>"new $ACCOUNT($id)"</code>, or <code>"new ${type("java.util.ArrayList")}&lt;&gt;()"</code>.</p>
+</li>
+<li>
+<p><code>LIST.of(ACCOUNT)</code> adds type arguments, <code>ACCOUNT.array</code> is an array, <code>ACCOUNT.simpleName</code> is <code>Account</code>.</p>
+</li>
+<li>
+<p><code>ACCOUNT.member("Id")</code> is a type declared in another one, <code>Account.Id</code>. <code>LIST.of(ACCOUNT).arguments</code> gives the type arguments back, here <code>ACCOUNT</code>.</p>
+</li>
+<li>
+<p>To build another name from a type, use <code>simpleName</code>: <code>"${ACCOUNT.simpleName}Id"</code> is <code>AccountId</code>. For another type, use a <code>type(..)</code>:
+<code>type("com.foo.AccountBuilder")</code> and not <code>"${ACCOUNT}Builder"</code>, which imports <code>Account</code>.</p>
+</li>
+<li>
+<p>To compare a type, use <code>qualifiedName</code>.</p>
+</li>
+<li>
+<p><code>staticImport("java.util.stream.Collectors.toList")</code> imports a static method or field. If a variable or a method of the file has the same name,
+there is no import and it is written <code>Collectors.toList</code>.</p>
+</li>
+</ul>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+Do not transform a text which contains a type, for example with <code>uppercase()</code>, <code>take(..)</code> or <code>length</code>: until the file is
+rendered, it does not contain the final name. A type which was cut is an error, the other cases are not detected.
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+A qualified name in a free text stays as it is: <code>code("java.util.List x;")</code> has no import. It is correct Java, but not pretty.
+A simple name in a free text (<code>code("List x;")</code>) has no import either, and does not compile. Nothing detects it when generating:
+compile the generated files in your tests.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Two types with the same simple name: the first one is imported, the other one is written with its qualified name. The types of the
+same package and of <code>java.lang</code> have priority, since free text can use them without import. So do the types declared in the file.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">private val conflicts =
+    javaClass("fixture.guide", "Conflicts", options = JavaOptions(finalVariables = true, fileComment = "Generated, do not edit.")) {
+        field("first", LIST)
+        field("second", "java.awt.List")
+        field("mine", "fixture.model.Integer")
+        field("theirs", "java.lang.Integer")
+    }</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">/*
+ * Generated, do not edit.
+ */
+package fixture.guide;
+
+import java.util.List;
+
+public class Conflicts {
+
+    private List first;
+
+    private java.awt.List second;
+
+    private fixture.model.Integer mine;
+
+    private Integer theirs;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>If the file uses a simple name that the generator does not know, for example a type inherited from a super class, reserve it:
+<code>javaFile("com.foo", "A") { reserve("Entry"); class_("A") { .. } }</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="classes-enums-records-interfaces"><a class="anchor" href="#classes-enums-records-interfaces"></a>Classes, enums, records, interfaces</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The order of <code>typeParameter</code>, <code>extends_</code>, <code>implements_</code>, <code>annotation</code> and <code>javadoc</code> does not matter. The members are in the order of the calls.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">private val box =
+    javaClass("fixture.guide", "Box", modifiers = PUBLIC + FINAL) {
+        val content = typeParameter("T", "java.lang.Comparable&lt;T&gt;")
+        implements_("java.lang.Comparable&lt;Box&lt;$content&gt;&gt;")
+        javadoc("Contains a value.")
+
+        val value = field("value", content, modifiers = PRIVATE + FINAL)
+        constructor {
+            val parameter = parameter("value", content)
+            body { code("this.$value = $parameter;") }
+        }
+        method("compareTo", returns = "int") {
+            annotation("java.lang.Override")
+            val other = parameter("other", "Box&lt;$content&gt;")
+            body { return_("$value.compareTo($other.$value)") }
+        }
+        method("map", modifiers = PUBLIC + STATIC) {
+            val from = typeParameter("A", "java.lang.Comparable&lt;A&gt;")
+            val to = typeParameter("B", "java.lang.Comparable&lt;B&gt;")
+            returns = "Box&lt;$to&gt;"
+            val box = parameter("box", "Box&lt;$from&gt;")
+            val function = parameter("function", "java.util.function.Function&lt;$from, $to&gt;")
+            body { return_("new Box&lt;&gt;($function.apply($box.$value))") }
+        }
+    }</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">package fixture.guide;
+
+import java.util.function.Function;
+
+/**
+ * Contains a value.
+ */
+public final class Box&lt;T extends Comparable&lt;T&gt;&gt; implements Comparable&lt;Box&lt;T&gt;&gt; {
+
+    private final T value;
+
+    public Box(T value) {
+        this.value = value;
+    }
+
+    @Override
+    public int compareTo(Box&lt;T&gt; other) {
+        return value.compareTo(other.value);
+    }
+
+    public static &lt;A extends Comparable&lt;A&gt;, B extends Comparable&lt;B&gt;&gt; Box&lt;B&gt; map(Box&lt;A&gt; box, Function&lt;A, B&gt; function) {
+        return new Box&lt;&gt;(function.apply(box.value));
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>A method without <code>body</code> must be <code>abstract</code> or <code>native</code>, or be in an interface.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">private val level =
+    javaEnum("fixture.guide", "Level") {
+        val code = field("code", "int", modifiers = PRIVATE + FINAL)
+        constant("LOW", 1) { javadoc("The default.") }
+        constant("HIGH", 2)
+        constructor {
+            val parameter = parameter("code", "int")
+            body { code("this.$code = $parameter;") }
+        }
+        method("code", returns = "int") { body { return_(code) } }
+    }</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">private val range =
+    javaRecord("fixture.guide", "Range") {
+        val start = component("start", "int")
+        val end = component("end", "int")
+        compactConstructor {
+            if_("$start &gt; $end") { throw_("java.lang.IllegalArgumentException", literal("start is after end")) }
+        }
+    }</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">private val named =
+    javaInterface("fixture.guide", "Named") {
+        method("name", returns = STRING) { }
+        method("displayName", returns = STRING, modifiers = DEFAULT) {
+            body { return_("name().toUpperCase()") }
+        }
+        // The type declared here is a variable of the generator, as the variables are
+        val anonymous =
+            record_("Anonymous") {
+                component("name", STRING)
+                implements_("fixture.guide.Named")
+            }
+        method("unknown", returns = "fixture.guide.Named", modifiers = STATIC) {
+            body { return_("new $anonymous(${literal("?")})") }
+        }
+    }</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The modifiers are constants: <code>PUBLIC + STATIC + FINAL</code>, or <code>PACKAGE_PRIVATE</code> for none. They replace the default ones: <code>public</code> for a type,
+a method and a constructor, <code>public static</code> for a class in another type, <code>private</code> for a field. There is none in an interface, for a type in a block, and for the constructor of an enum. A parameter or a variable has <code>final = true</code>.</p>
+</div>
+<div class="paragraph">
+<p>Several types in one file: <code>javaFile(packageName, name) { class_("A") { } class_("B", modifiers = PACKAGE_PRIVATE) { } }</code>.<br>
+Other files: <code>javaAnnotationType</code>, <code>javaPackageInfo</code>, <code>javaModuleInfo</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="javadoc"><a class="anchor" href="#javadoc"></a>Javadoc</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The text given to <code>javadoc</code> is HTML. For a plain text, such as a description read from a schema, use <code>javadocText</code>: it escapes what Javadoc would read as HTML or as a tag.
+Add your own tags after it:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">val description = "Finds the accounts of the team R&amp;D with a balance &lt; 0."
+method("find", returns = LIST.of(ACCOUNT)) {
+    val limit = parameter("limit", "int")
+    javadoc("${javadocText(description)}\n\n@param $limit ${javadocText("a value &gt; 0")}")
+}</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">package fixture.guide;
+
+import java.util.List;
+
+import fixture.model.Account;
+
+public interface AccountFinder {
+
+    /**
+     * Finds the accounts of the team R&amp;amp;D with a balance &amp;lt; 0.
+     *
+     * @param limit a value &amp;gt; 0
+     */
+    List&lt;Account&gt; find(int limit);
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="annotations"><a class="anchor" href="#annotations"></a>Annotations</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The values are text, a list of texts, or a nested annotation.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">annotation("java.lang.Deprecated", "since" to literal("2"), "forRemoval" to true)
+annotation("java.lang.SuppressWarnings", listOf(literal("unused"), literal("rawtypes")))
+field("name", STRING) { annotation("fixture.declarations.Info", "name" to literal("a"), "links" to annotationOf("fixture.declarations.Info.Link", literal("b"))) }</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">package fixture.guide;
+
+import java.util.Map;
+
+import fixture.declarations.Info;
+import fixture.model.Nullable;
+
+@Deprecated(since = "2", forRemoval = true)
+@SuppressWarnings({ "unused", "rawtypes" })
+public class Annotations {
+
+    @Info(name = "a", links = @Info.Link("b"))
+    private String name;
+
+    private Map.@Nullable Entry&lt;String, @Nullable Integer&gt; entry;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>A parameter, a local variable or a field takes its annotations in a block: <code>parameter("id", STRING) { annotation("com.foo.Id") }</code>.</p>
+</div>
+<div class="paragraph">
+<p>An annotation of the type itself, such as the <code>@Nullable</code> of JSpecify, is written in the type, before the qualified name:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">field("entry", "@fixture.model.Nullable java.util.Map.Entry&lt;java.lang.String, @fixture.model.Nullable java.lang.Integer&gt;")</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The generated file has it where Java expects it: <code>Map.@Nullable Entry</code>, or <code>java.awt.@Nullable List</code> when the type is not imported.
+With <code>annotation(..)</code> it is written before the whole type. Java refuses this if the annotation is only allowed on a type (<code>TYPE_USE</code>) and
+the type is written with a dot.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="statements"><a class="anchor" href="#statements"></a>Statements</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="title">if, with a loop in the generator</div>
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">val cases = if_("$values == null") { return_(-1) }
+listOf(1, 2).forEach { size -&gt;
+    cases.elseIf("$values.size() == $size") { code("$total += $size;") }
+}
+cases.else_ { code("$total++;") }</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">instanceof with a variable</div>
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">ifInstanceOf("$values.get(0)", STRING, "text") { text -&gt; code("$total += $text.length();") }</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Loops and labels</div>
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">val outer = label("outer")
+forEach("value", "java.lang.Object", values, label = outer) { value -&gt;
+    for_("i", "int", 0, { "$it &lt; 10" }, { "$it++" }) { i -&gt;
+        if_("$value.equals($i)") { continue_(outer) }
+    }
+}
+while_("$total &gt; 100") { code("$total--;") }</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">try</div>
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">tryWith {
+    val reader = resource("reader", "java.io.Reader", "new ${type("java.io.StringReader")}(${literal("a")})")
+    body { code("$total += $reader.read();") }
+}.catch_("e", "java.io.IOException | java.lang.IllegalStateException") { e -&gt;
+    throw_("java.lang.RuntimeException", e)
+}</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">switch</div>
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">return_(
+    switchOf("$total % 3") {
+        caseOf(0, value = total)
+        case_(1) {
+            val half = localVar("half", "int", "$total / 2")
+            yield_(half)
+        }
+        defaultOf(-1)
+    },
+)</code></pre>
+</div>
+</div>
+<details>
+<summary class="title">The generated code</summary>
+<div class="content">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">package fixture.guide;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.StringReader;
+import java.util.List;
+
+public class Statements {
+
+    public static int statements(List&lt;Object&gt; values) throws IOException {
+        int total = 0;
+        if (values == null) {
+            return -1;
+        } else if (values.size() == 1) {
+            total += 1;
+        } else if (values.size() == 2) {
+            total += 2;
+        } else {
+            total++;
+        }
+        if (values.get(0) instanceof String text) {
+            total += text.length();
+        }
+        outer: for (Object value : values) {
+            for (int i = 0; i &lt; 10; i++) {
+                if (value.equals(i)) {
+                    continue outer;
+                }
+            }
+        }
+        while (total &gt; 100) {
+            total--;
+        }
+        try (Reader reader = new StringReader("a")) {
+            total += reader.read();
+        } catch (IOException | IllegalStateException e) {
+            throw new RuntimeException(e);
+        }
+        return switch (total % 3) {
+        case 0 -&gt; total;
+        case 1 -&gt; {
+            int half = total / 2;
+            yield half;
+        }
+        default -&gt; -1;
+        };
+    }
+}</code></pre>
+</div>
+</div>
+</div>
+</details>
+<div class="paragraph">
+<p>See <a href="java-coverage.html">Java coverage</a> for the others.</p>
+</div>
+<div class="paragraph">
+<p>A name declared twice is an error. If the other names around a variable come from your input, for example the parameters of a method, use <code>uniqueName</code>:
+<code>localVar(uniqueName("result"), ..)</code> declares <code>result</code>, or <code>result2</code> if this name is already used. There is an example in <a href="#reusable-parts">Reusable parts</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="expressions"><a class="anchor" href="#expressions"></a>Expressions</h2>
+<div class="sectionbody">
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+A parameter hides a field with the same name, as in Java. <code>"$count"</code> is the text <code>count</code> for both: write <code>"this.$count"</code> for the field.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>An expression is a text. The functions of this section are for those which declare a name or open a block. They return a text, to be used in another one.</p>
+</div>
+<div class="listingblock">
+<div class="title">Lambdas: <code>lambda</code> with statements, <code>lambdaOf</code> with an expression</div>
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">val ids =
+    localVar(
+        "ids",
+        LIST.of(STRING),
+        chain(
+            "$accounts.stream()",
+            "map($ACCOUNT::id)",
+            "filter(${lambdaOf("id") { "!$it.isEmpty()" }})",
+            "map(${lambda("id") { id -&gt;
+                val trimmed = localVar("trimmed", STRING, "$id.trim()")
+                return_("$trimmed + ${literal("!")}")
+            }})",
+            "collect(${staticImport("java.util.stream.Collectors.toList")}())",
+        ),
+    )</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Anonymous class</div>
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">code(
+    "$ids.sort(${anonymousClass("java.util.Comparator&lt;$STRING&gt;") {
+        method("compare", returns = "int") {
+            annotation("java.lang.Override")
+            val a = parameter("a", STRING)
+            val b = parameter("b", STRING)
+            body { return_("$b.compareTo($a)") }
+        }
+    }});",
+)</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Literals: escapes, suffixes and text blocks</div>
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">localVar("quoted", STRING, literal("C:\\temp \"x\""))
+localVar("big", "long", literal(10_000_000_000))
+localVar("unit", "java.util.concurrent.TimeUnit", literal(java.util.concurrent.TimeUnit.DAYS))
+localVar("primes", "int[]", array(listOf(2, 3, 5)))
+localVar("query", STRING, textBlock("SELECT *\nFROM account\n"))</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Long expressions: <code>argumentLines</code> writes one argument per line, <code>chain</code> one call per line</div>
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">val units = localVar("units", LIST.of(STRING), "$LIST.of(${argumentLines(listOf("day", "hour").map(::literal))})")
+localVar("upperCase", LIST.of(STRING), chain("$units.stream()", "map($STRING::toUpperCase)", "toList()"))</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Free text: when it starts with a new line, its common indentation is removed</div>
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">        comment("Free text, for what the DSL does not have")
+        code(
+            """
+    $ids.removeIf(
+            String::isBlank);
+""",
+        )</code></pre>
+</div>
+</div>
+<details>
+<summary class="title">The generated code</summary>
+<div class="content">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">package fixture.guide;
+
+import static java.util.stream.Collectors.toList;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+import fixture.model.Account;
+
+public class Expressions {
+
+    public static List&lt;String&gt; expressions(List&lt;Account&gt; accounts) {
+        List&lt;String&gt; ids = accounts.stream()
+                .map(Account::id)
+                .filter(id -&gt; !id.isEmpty())
+                .map(id -&gt; {
+                    String trimmed = id.trim();
+                    return trimmed + "!";
+                })
+                .collect(toList());
+        ids.sort(new Comparator&lt;String&gt;() {
+
+            @Override
+            public int compare(String a, String b) {
+                return b.compareTo(a);
+            }
+        });
+        String quoted = "C:\\temp \"x\"";
+        long big = 10000000000L;
+        TimeUnit unit = TimeUnit.DAYS;
+        int[] primes = { 2, 3, 5 };
+        String query = """
+                SELECT *
+                FROM account
+                """;
+        List&lt;String&gt; units = List.of(
+                "day",
+                "hour");
+        List&lt;String&gt; upperCase = units.stream()
+                .map(String::toUpperCase)
+                .toList();
+        // Free text, for what the DSL does not have
+        ids.removeIf(
+                String::isBlank);
+        return ids;
+    }
+}</code></pre>
+</div>
+</div>
+</div>
+</details>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+In a raw string (<code>"""</code>), a value on several lines breaks the common indentation. Build such a text by concatenation, or with <code>chain</code>.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="reusable-parts"><a class="anchor" href="#reusable-parts"></a>Reusable parts</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A part of the generated code which is often the same becomes an <a href="https://kotlinlang.org/docs/extensions.html">extension function</a> of the generator: a <em>reusable part</em>.</p>
+</div>
+<div class="paragraph">
+<p>With a <a href="https://kotlinlang.org/docs/context-parameters.html">context parameter</a>, it can be called on a variable. The block is the one
+where the function is called.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">/** Throws a `NotFoundException` when the variable is null. */
+context(block: JavaBlock)
+private fun Variable.standardNullCheck(id: Any) {
+    block.if_("$this == null") {
+        throw_(NOT_FOUND, id)
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">method("load", returns = ACCOUNT) {
+    val service = parameter("accountService", SERVICE)
+    val id = parameter("id", STRING)
+    body {
+        val found = localVar("account", ACCOUNT, "$service.read($id)")
+        found.standardNullCheck(id)
+        return_(found)
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>An extension of <code>JavaBlock</code> can take a part of the generated code as a parameter. <code>uniqueName</code> gives a name which is free where the function is called.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">/** Fills a list in a loop, and returns the variable of the list. */
+private fun JavaBlock.collect(
+    items: Any,
+    itemType: CharSequence,
+    resultType: CharSequence,
+    convert: JavaBlock.(Variable) -&gt; Any,
+): Variable {
+    val result = localVar(uniqueName("result"), LIST.of(resultType), "new ${type("java.util.ArrayList")}&lt;&gt;()")
+    forEach(uniqueName("item"), itemType, items) { item -&gt;
+        code("$result.add(${convert(item)});")
+    }
+    return result
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>An extension of <code>ClassCreator</code> adds members.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">private fun ClassCreator.constant(
+    name: String,
+    value: String,
+) = field(name, STRING, value, modifiers = PUBLIC + STATIC + FINAL)</code></pre>
+</div>
+</div>
+<details>
+<summary class="title">The generated code</summary>
+<div class="content">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">package fixture.guide;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import fixture.model.Account;
+import fixture.model.AccountService;
+import fixture.model.NotFoundException;
+
+public class Macros {
+
+    public Account load(AccountService accountService, String id) {
+        Account account = accountService.read(id);
+        if (account == null) {
+            throw new NotFoundException(id);
+        }
+        return account;
+    }
+
+    public List&lt;Account&gt; loadAll(AccountService accountService, List&lt;String&gt; ids) {
+        List&lt;Account&gt; result = new ArrayList&lt;&gt;();
+        for (String item : ids) {
+            Account account = accountService.read(item);
+            if (account == null) {
+                throw new NotFoundException(item);
+            }
+            result.add(account);
+        }
+        return result;
+    }
+
+    public static final String DEFAULT_ID = "1";
+}</code></pre>
+</div>
+</div>
+</div>
+</details>
+</div>
+</div>
+<div class="sect1">
+<h2 id="beans"><a class="anchor" href="#beans"></a>Beans</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>genovify-java-beans</code> is made of such functions. A whole class:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">private val address =
+    JavaBean(
+        "fixture.beans",
+        "Address",
+        listOf(
+            JavaProperty("street", "java.lang.String", description = "With the number."),
+            JavaProperty("city", "java.lang.String", value = literal("Paris")),
+        ),
+        fluentSetters = true,
+    )
+
+private val person =
+    JavaBean(
+        "fixture.beans",
+        "Person",
+        listOf(
+            JavaProperty("name", "java.lang.String"),
+            JavaProperty("active", "boolean", value = true),
+            JavaProperty("addresses", "java.util.List&lt;${address.type}&gt;", value = "new ${type("java.util.ArrayList")}&lt;&gt;()", itemName = "address"),
+        ),
+        description = "Someone.",
+    )</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>javaBean(person)</code> generates the fields, getters, setters, <code>equals</code>, <code>hashCode</code> and <code>toString</code>:</p>
+</div>
+<details>
+<summary class="title">Person.java</summary>
+<div class="content">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">package fixture.beans;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Someone.
+ */
+public class Person {
+
+    private String name;
+
+    private boolean active = true;
+
+    private List&lt;Address&gt; addresses = new ArrayList&lt;&gt;();
+
+    public String getName() {
+        return this.name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public boolean isActive() {
+        return this.active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public List&lt;Address&gt; getAddresses() {
+        return this.addresses;
+    }
+
+    public void setAddresses(List&lt;Address&gt; addresses) {
+        this.addresses = addresses;
+    }
+
+    public void addAddress(Address address) {
+        this.addresses.add(address);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.name, this.active, this.addresses);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        Person other = (Person) obj;
+        return Objects.equals(this.name, other.name)
+                &amp;&amp; this.active == other.active
+                &amp;&amp; Objects.equals(this.addresses, other.addresses);
+    }
+
+    @Override
+    public String toString() {
+        return "Person [name=" + this.name + ", active=" + this.active + ", addresses=" + this.addresses + "]";
+    }
+}</code></pre>
+</div>
+</div>
+</div>
+</details>
+<div class="paragraph">
+<p>Or some members only:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">private val point =
+    javaClass("fixture.beans", "Point") {
+        val fields = listOf("x", "y").map { field(it, "int", modifiers = PRIVATE + FINAL) }
+        constructorOf(fields)
+        fields.forEach { getter(it) }
+        equalsAndHashCode(fields)
+    }</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="what-the-generator-detects"><a class="anchor" href="#what-the-generator-detects"></a>What the generator detects</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>These mistakes fail when the generator runs, with a message:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>a name declared twice in the same scope, or in a scope around it. Fields are an exception: a parameter or a local variable can have the name of a field</p>
+</li>
+<li>
+<p>a name which is not valid in Java</p>
+</li>
+<li>
+<p>a statement added to an outer block while a nested block is open</p>
+</li>
+<li>
+<p>code added between <code>if_</code> and <code>else_</code>, <code>try_</code> without <code>catch_</code> or <code>finally_</code></p>
+</li>
+<li>
+<p>a method without body which is not abstract, or the opposite</p>
+</li>
+<li>
+<p>a text with a type, cut before the file is rendered</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>These ones are only found when the generated code is compiled:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>a type written in a text without <code>type(..)</code></p>
+</li>
+<li>
+<p>the name of a method, or anything else in a text</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="options"><a class="anchor" href="#options"></a>Options</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>JavaOptions</code> has the style of the file. Each function which creates a file has a parameter <code>options</code>: the example with two types of the same name, in <a href="#types">Types and imports</a>, uses it.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Option</th>
+<th class="tableblock halign-left valign-top">Default</th>
+<th class="tableblock halign-left valign-top">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>finalVariables</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>false</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The parameters and the local variables are <code>final</code>. Each one can change it with <code>final = ..</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>importGroups</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>java.</code>, <code>javax.</code>, <code>org.</code>, <code>com.</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The groups of imports, separated by an empty line. The other imports come last</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>staticImportsFirst</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>true</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The static imports are before the others, or after them</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>fileComment</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">none</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A comment at the start of the file, such as a license</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-30 12:56:17 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

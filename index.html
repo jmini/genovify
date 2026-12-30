@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Genovify</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">Genovify</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html">User guide</a></li>
+<li><details><summary>Reference</summary>
+<ul>
+<li><a href="java-dsl.html">Write Java code</a></li>
+<li><a href="integration.html">Generate in your build</a></li>
+<li><a href="java-coverage.html">Java coverage</a></li>
+<li><a href="other-languages.html">Kotlin and TypeScript</a></li>
+<li><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a></li>
+</ul></details></li>
+<li><a href="comparison.html">Comparison</a></li>
+<li><details><summary>Project</summary>
+<ul>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="adr/index.html">Decision records</a></li>
+<li><a href="build.html">Build and release</a></li>
+<li><a href="https://github.com/jmini/genovify">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>Genovify</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-30</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">Genovify</a></span><ul class="sectlevel1">
+<li><a href="#how-it-works">How it works</a></li>
+<li><a href="#setup">Setup</a></li>
+<li><a href="#documentation">Documentation</a></li>
+<li><a href="#links">Links</a></li>
+<li><a href="#get-in-touch">Get in touch</a></li>
+<li><a href="#license">License</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Write source code generators which look like the code they generate.</p>
+</div>
+<div class="paragraph">
+<p>A generator which writes source code with texts is hard to read, and its mistakes are only found in the generated code. Genovify is a Kotlin library to write generators of Java code
+which have the shape of the code they generate. Here <code>ACCOUNT</code>, <code>SERVICE</code>, <code>NOT_FOUND</code> and <code>STRING</code> are the Java types that the generated code uses, for example <code>val ACCOUNT = type("com.example.Account")</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">javaClass("com.example", "AccountReader") {
+    method("load", returns = ACCOUNT) {
+        val service = parameter("accountService", SERVICE)
+        val id = parameter("id", STRING)
+        body {
+            val account = localVar("account", ACCOUNT, "$service.read($id)")
+            if_("$account == null") {
+                throw_(NOT_FOUND, id)
+            }
+            return_(account)
+        }
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>It generates this class:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">public class AccountReader {
+
+    public Account load(AccountService accountService, String id) {
+        Account account = accountService.read(id);
+        if (account == null) {
+            throw new NotFoundException(id);
+        }
+        return account;
+    }
+}</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>A variable of the generated code is a variable of the generator: a typo does not compile, <em>Find usages</em> and <em>Rename</em> work.</p>
+</li>
+<li>
+<p>The structure is code, the expressions are text: <code>"$service.read($id)"</code>.</p>
+</li>
+<li>
+<p>The functions such as <code>method</code> or <code>if_</code> are the <em>Java DSL</em> of Genovify.</p>
+</li>
+<li>
+<p>The imports and the layout are handled: the result needs neither a formatter nor an <em>Organize imports</em>.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="how-it-works"><a class="anchor" href="#how-it-works"></a>How it works</h2>
+<div class="sectionbody">
+<div class="imageblock">
+<div class="content">
+<img src="overview.svg" alt="overview" width="282" height="378">
+</div>
+</div>
+<div class="paragraph">
+<p>Yellow: yours. Green: generated.</p>
+</div>
+<div class="paragraph">
+<p>Genovify is the library of your generator. It does not read your data: this is ordinary Kotlin code, which you write as you want.
+It runs during the development, your program does not need it.</p>
+</div>
+<div class="paragraph">
+<p>Is it for you? Yes if the generated code depends on data, with loops and conditions, and if people read the result.
+For a long text where only a few names change, a template engine is simpler: see the <a href="comparison.html">comparison</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="setup"><a class="anchor" href="#setup"></a>Setup</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The generators have their own source set in your Gradle build. Your program needs neither Genovify nor Kotlin to run:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-groovy" data-lang="groovy">plugins {
+    id 'java'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.21'
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    generator // your generator, it is not in the program
+}
+
+dependencies {
+    generatorImplementation 'fr.jmini.genovify:genovify-java:1.0.0'
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The <a href="user-guide.html">user guide</a> has the complete project, with the task which runs the generator.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="documentation"><a class="anchor" href="#documentation"></a>Documentation</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Start here:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="user-guide.html">User guide</a>: a first generator, from an empty project to the generated class</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>To decide if it is for you:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="comparison.html">Comparison with other ways to generate code</a>: templates, JavaPoet, JavaParser, Gizmo</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Then, when you need it:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="java-dsl.html">Write Java code</a>: types, declarations, statements, expressions, reusable parts</p>
+</li>
+<li>
+<p><a href="integration.html">Generate in your build</a>: delete the old files, check that the generated files are up to date, use a formatter, run with JBang</p>
+</li>
+<li>
+<p><a href="java-coverage.html">Java coverage</a>: each element of the Java syntax and how to generate it</p>
+</li>
+<li>
+<p><a href="other-languages.html">Kotlin and TypeScript</a>: proofs of concept for these languages</p>
+</li>
+<li>
+<p><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a>: all the functions</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>To work on this project:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="architecture.html">Architecture</a>: the modules, and how a file is rendered</p>
+</li>
+<li>
+<p><a href="adr/index.html">Architecture decision records</a>: why it is built this way</p>
+</li>
+<li>
+<p><a href="build.html">Build and release</a></p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="links"><a class="anchor" href="#links"></a>Links</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://github.com/jmini/genovify">GitHub project</a></p>
+</li>
+<li>
+<p><a href="https://github.com/jmini/genovify/issues">Issue tracker</a></p>
+</li>
+</ul>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+Do you want to improve this page? Please <a href="https://github.com/jmini/genovify/edit/main/docs/index.adoc">edit it on GitHub</a>.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="get-in-touch"><a class="anchor" href="#get-in-touch"></a>Get in touch</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Use the <a href="https://github.com/jmini/genovify/issues">Genovify issue tracker</a> on GitHub.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="license"><a class="anchor" href="#license"></a>License</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="http://www.apache.org/licenses/LICENSE-2.0">Apache 2.0 License</a></p>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-30 12:56:17 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>6. The structure is code, the expressions are text</title>
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/setup.js"></script><script defer src="../js/site.js"></script>
+<link rel="describedby" href="../llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="../index.html">Genovify</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="../user-guide.html">User guide</a></li>
+<li><details><summary>Reference</summary>
+<ul>
+<li><a href="../java-dsl.html">Write Java code</a></li>
+<li><a href="../integration.html">Generate in your build</a></li>
+<li><a href="../java-coverage.html">Java coverage</a></li>
+<li><a href="../other-languages.html">Kotlin and TypeScript</a></li>
+<li><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a></li>
+</ul></details></li>
+<li><a href="../comparison.html">Comparison</a></li>
+<li><details><summary class="current">Project</summary>
+<ul>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../adr/index.html" class="current" aria-current="true">Decision records</a></li>
+<li><a href="../build.html">Build and release</a></li>
+<li><a href="https://github.com/jmini/genovify">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>6. The structure is code, the expressions are text</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-30</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">6. The structure is code, the expressions are text</a></span><ul class="sectlevel1">
+<li><a href="#context">Context</a></li>
+<li><a href="#decision">Decision</a></li>
+<li><a href="#consequences">Consequences</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p><strong>Status:</strong> accepted<br>
+<strong>Date:</strong> 2026-12-27</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="context"><a class="anchor" href="#context"></a>Context</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The <em>DSL</em> is the functions of Genovify, such as <code>method</code> or <code>if_</code>. The <em>structure</em> is what declares a name or opens a block: a method, an <code>if</code>. An <em>expression</em> is what has a value: a call, an addition.
+In <code>return_("$service.read($id)")</code>, <code>return_</code> is the structure and the text is the expression.</p>
+</div>
+<div class="paragraph">
+<p>With a function for each element of the language, the DSL would become a syntax tree again (<a href="0003-text-instead-of-a-syntax-tree.html">ADR 3</a>). With only text, nothing would be checked.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="decision"><a class="anchor" href="#decision"></a>Decision</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Declarations and statements have a function.</strong> The DSL is complete for them.</p>
+</li>
+<li>
+<p><strong>An expression is a text</strong>, except if it declares a name, opens a block or imports a type: lambda, anonymous class, <code>switch</code>, literal, type.</p>
+</li>
+<li>
+<p><strong>Modifiers are constants</strong>: <code>PUBLIC + STATIC</code>. They are a short closed list, so a typo does not compile, and the editor proposes them. For a parameter or a variable, <code>final</code> is the only one: <code>final = true</code>.</p>
+</li>
+<li>
+<p><code>code("..")</code> accepts any text, for what is missing.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="consequences"><a class="anchor" href="#consequences"></a>Consequences</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>The limit is clear when something is missing: a function to add two expressions, or to call a method, does not belong to the DSL.</p>
+</li>
+<li>
+<p>What the DSL has for each element of the syntax is listed in <a href="../java-coverage.html">Java coverage</a>. The test <code>JavaSyntaxTest</code> uses JavaParser as a checklist.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-30 12:56:17 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

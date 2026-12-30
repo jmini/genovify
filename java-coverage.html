@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Java coverage</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">Genovify</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html">User guide</a></li>
+<li><details><summary class="current">Reference</summary>
+<ul>
+<li><a href="java-dsl.html">Write Java code</a></li>
+<li><a href="integration.html">Generate in your build</a></li>
+<li><a href="java-coverage.html" class="current" aria-current="page">Java coverage</a></li>
+<li><a href="other-languages.html">Kotlin and TypeScript</a></li>
+<li><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a></li>
+</ul></details></li>
+<li><a href="comparison.html">Comparison</a></li>
+<li><details><summary>Project</summary>
+<ul>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="adr/index.html">Decision records</a></li>
+<li><a href="build.html">Build and release</a></li>
+<li><a href="https://github.com/jmini/genovify">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>Java coverage</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-30</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">Java coverage</a></span><ul class="sectlevel1">
+<li><a href="#files-and-types">Files and types</a></li>
+<li><a href="#members">Members</a></li>
+<li><a href="#statements">Statements</a></li>
+<li><a href="#expressions">Expressions</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>With Genovify, a <em>generator</em> is a Kotlin program which writes Java files, with functions such as <code>method</code> or <code>if_</code>: the <em>DSL</em>. This page has the function for each element of the Java syntax. The explanations and the examples are in <a href="java-dsl.html">Write Java code</a>.</p>
+</div>
+<div class="paragraph">
+<p>"Text" means that there is no function: write it as in Java, for example <code>"$service.read($id)"</code>. The structure has functions, the expressions are text: <a href="adr/0006-structure-is-code-expressions-are-text.html">ADR 6</a> says why.</p>
+</div>
+<div class="paragraph">
+<p>If a text declares a name, <code>binding</code> makes a variable of the generator from it, to use it in the statements which follow:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">val number = binding("number", "java.lang.Number")
+if_("!($value instanceof ${type("java.lang.Number")} $number)") { return_(0) }
+return_("$number.intValue()")</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The test <code>JavaSyntaxTest</code> checks this: it parses the generated files with <a href="https://javaparser.org">JavaParser</a>, and expects each kind of node of its syntax tree.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="files-and-types"><a class="anchor" href="#files-and-types"></a>Files and types</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 50%;">
+<col style="width: 16.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Java</th>
+<th class="tableblock halign-left valign-top">DSL</th>
+<th class="tableblock halign-left valign-top">Since Java</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">File with several types</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>javaFile</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Class, interface, enum</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>javaClass</code>, <code>javaInterface</code>, <code>javaEnum</code>; <code>class_</code>, <code>interface_</code>, <code>enum_</code> inside a type or a block</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Annotation type</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>javaAnnotationType</code>, <code>annotationType</code>, <code>element</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Record, compact constructor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>javaRecord</code>, <code>record_</code>, <code>component</code>, <code>compactConstructor</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sealed types</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>modifiers = SEALED</code>, <code>permits_</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">17</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>package-info.java</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>javaPackageInfo</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>module-info.java</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>javaModuleInfo</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Import, static import</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>type</code>, <code>staticImport</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Import with <code>*</code>, <code>import module</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">not supported</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">File without class</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">not supported</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">25</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="members"><a class="anchor" href="#members"></a>Members</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 50%;">
+<col style="width: 16.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Java</th>
+<th class="tableblock halign-left valign-top">DSL</th>
+<th class="tableblock halign-left valign-top">Since Java</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>field</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Method, constructor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>method</code>, <code>constructor</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Parameter, receiver parameter, <code>throws</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>parameter</code>, <code>receiver</code>, <code>throws_</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Type parameters and bounds</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>typeParameter</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Initializers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>staticInitializer</code>, <code>instanceInitializer</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Enum constant, with a body</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>constant</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Annotation, nested annotation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>annotation</code>, <code>annotationOf</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Annotation of a type</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">text of the type: <code>"@com.foo.Nullable java.util.Map.Entry"</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Javadoc</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>javadoc</code>, <code>javadocText</code> for a plain text</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Javadoc in Markdown</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>markdownJavadoc</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">23</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Comment</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>comment</code>, <code>JavaOptions.fileComment</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Several variables in a declaration: <code>int a, b;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">text, with <code>binding</code> for the names</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="statements"><a class="anchor" href="#statements"></a>Statements</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 50%;">
+<col style="width: 16.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Java</th>
+<th class="tableblock halign-left valign-top">DSL</th>
+<th class="tableblock halign-left valign-top">Since Java</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Local variable</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>localVar</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>var</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>type = "var"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>if</code> / <code>else if</code> / <code>else</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>if_</code>, <code>elseIf</code>, <code>else_</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>if</code> with <code>instanceof Type name</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ifInstanceOf</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>for</code>, <code>for</code> each</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>for_</code>, <code>forEach</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>while</code>, <code>do</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>while_</code>, <code>doWhile</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>break</code>, <code>continue</code>, labels</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>break_</code>, <code>continue_</code>, <code>label</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>switch</code> with arrows</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>switch_</code>, <code>case_</code>, <code>caseOf</code>, <code>default_</code>, <code>defaultOf</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">14</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>switch</code> with colons</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>switch_(arrows = false)</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Patterns in a <code>switch</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>caseType</code>, <code>casePattern</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">21</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>try</code>, <code>catch</code>, <code>finally</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>try_</code>, <code>catch_</code>, <code>finally_</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>try</code> with resources</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>tryWith</code>, <code>resource</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>return</code>, <code>throw</code>, <code>yield</code>, <code>assert</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>return_</code>, <code>throw_</code>, <code>yield_</code>, <code>assert_</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>this(..)</code>, <code>super(..)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>this_</code>, <code>super_</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>synchronized</code>, block</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>synchronized_</code>, <code>block_</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Local class, interface, enum, record</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>class_</code>, <code>interface_</code>, <code>enum_</code>, <code>record_</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Expression as a statement, assignment</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">text, with <code>code</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="expressions"><a class="anchor" href="#expressions"></a>Expressions</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 50%;">
+<col style="width: 16.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Java</th>
+<th class="tableblock halign-left valign-top">DSL</th>
+<th class="tableblock halign-left valign-top">Since Java</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Lambda</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>lambda</code>, <code>lambdaOf</code>, <code>typedLambda</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>switch</code> as an expression</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>switchOf</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">14</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Anonymous class</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>anonymousClass</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Literals</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>literal</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Text block</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>textBlock</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">15</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Array initializer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>array</code>, <code>arrayLines</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pattern in an expression</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">text, with <code>binding</code> for the names</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unnamed variable <code>_</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>"_"</code> as a name, can be used several times</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">22</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Calls, one per line</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>chain</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Arguments of a call, one per line</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>argumentLines</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Call, field access, operator, cast, <code>new</code>, array access, conditional, method reference, class literal</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">text</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-30 12:56:17 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

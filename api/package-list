@@ -1,0 +1,15 @@
+$dokka.format:html-v1
+$dokka.linkExtension:html
+
+module:genovify-core
+fr.jmini.genovify.core
+module:genovify-java
+fr.jmini.genovify.java
+module:genovify-java-beans
+fr.jmini.genovify.java.beans
+module:genovify-kotlin
+fr.jmini.genovify.kotlin
+module:genovify-testing
+fr.jmini.genovify.testing
+module:genovify-typescript
+fr.jmini.genovify.typescript

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Comparison with other ways to generate code</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">Genovify</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html">User guide</a></li>
+<li><details><summary>Reference</summary>
+<ul>
+<li><a href="java-dsl.html">Write Java code</a></li>
+<li><a href="integration.html">Generate in your build</a></li>
+<li><a href="java-coverage.html">Java coverage</a></li>
+<li><a href="other-languages.html">Kotlin and TypeScript</a></li>
+<li><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a></li>
+</ul></details></li>
+<li><a href="comparison.html" class="current" aria-current="page">Comparison</a></li>
+<li><details><summary>Project</summary>
+<ul>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="adr/index.html">Decision records</a></li>
+<li><a href="build.html">Build and release</a></li>
+<li><a href="https://github.com/jmini/genovify">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>Comparison with other ways to generate code</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-30</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">Comparison with other ways to generate code</a></span><ul class="sectlevel1">
+<li><a href="#in-short">In short</a></li>
+<li><a href="#four-questions">Four questions</a></li>
+<li><a href="#concatenation-of-texts">Concatenation of texts</a></li>
+<li><a href="#template-engines">Template engines</a></li>
+<li><a href="#javapoet">JavaPoet</a></li>
+<li><a href="#javaparser">JavaParser</a></li>
+<li><a href="#gizmo">Gizmo</a></li>
+<li><a href="#genovify">Genovify</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>There are many ways to generate Java source code. This page compares them on the same task, to help you choose, also when the best choice for you is not Genovify.</p>
+</div>
+<div class="paragraph">
+<p>Genovify is a Kotlin library to write generators which have the shape of the code they generate: a block of the generator for a block of Java, a variable for a variable. <a href="#genovify">Its version of the task</a> is at the end of the page.</p>
+</div>
+<div class="paragraph">
+<p>The generated class is the same for all. It uses three other classes, <code>Account</code>, <code>AccountService</code> and <code>NotFoundException</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">public class AccountReader {
+
+    public Account load(AccountService accountService, String id) {
+        Account account = accountService.read(id);
+        if (account == null) {
+            throw new NotFoundException(id);
+        }
+        return account;
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>In the examples, a name in upper case such as <code>ACCOUNT</code> or <code>NOT_FOUND</code> is a variable of the generator, which has the type of the generated code.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="in-short"><a class="anchor" href="#in-short"></a>In short</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 37.5%;">
+<col style="width: 62.5%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Your case</th>
+<th class="tableblock halign-left valign-top">A good choice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A long text where a few names change</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A template engine: <a href="https://quarkus.io/guides/qute">Qute</a>, or <a href="https://velocity.apache.org">Velocity</a> in strict mode</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A few lines, once</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A text of your language, without any library</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A generator with loops and conditions, whose result is read and committed</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Genovify</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The same, and the generator must be in Java</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://github.com/palantir/javapoet">JavaPoet</a>, with a formatter after it</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Read or change existing source code</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://javaparser.org">JavaParser</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bytecode, without source files</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://github.com/quarkusio/gizmo">Gizmo 2</a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="four-questions"><a class="anchor" href="#four-questions"></a>Four questions</h2>
+<div class="sectionbody">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>Is a variable of the generated code linked to a variable of the generator?</strong> If yes, a typo does not compile, and <em>Rename</em> and <em>Find usages</em> work in the generator.</p>
+</li>
+<li>
+<p><strong>When is a wrong name of a variable found?</strong></p>
+</li>
+<li>
+<p><strong>Who writes the imports</strong>, and what happens when two types have the same simple name?</p>
+</li>
+<li>
+<p><strong>Who decides the layout?</strong> A generated file which is read should not need a formatter.</p>
+</li>
+</ol>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 14.2857%;">
+<col style="width: 21.4285%;">
+<col style="width: 21.4285%;">
+<col style="width: 21.4285%;">
+<col style="width: 21.4288%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Approach</th>
+<th class="tableblock halign-left valign-top">Linked variables</th>
+<th class="tableblock halign-left valign-top">A wrong variable is found</th>
+<th class="tableblock halign-left valign-top">Imports</th>
+<th class="tableblock halign-left valign-top">Layout</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Concatenation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">by convention</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">when the generator is compiled, if the convention is followed</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">by hand</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yours</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Template engine</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">no</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">when it runs, or <strong>not at all</strong>: see below</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">by hand</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yours</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://github.com/palantir/javapoet">JavaPoet</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">partly: <code>$N</code>, by position</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">when the generator is compiled</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">managed, with the conflicts</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">imposed, without groups of imports</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://javaparser.org">JavaParser</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">no, if the bodies are text</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">not by the generator</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">by hand, without the conflicts</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">imposed by its printer</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://github.com/quarkusio/gizmo">Gizmo 2</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes, with their scope</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">when the generator is compiled</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">not needed</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">not needed</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Genovify</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes, with their scope</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">when the generator is compiled</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">managed, with the conflicts</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">readable by default, some options</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>None of them checks everything. In particular, Genovify does not check the name of a method, or anything else which is written as text: the generated code must be compiled.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="concatenation-of-texts"><a class="anchor" href="#concatenation-of-texts"></a>Concatenation of texts</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">out.append("        " + type + " " + account + " = " + service + ".read(" + id + ");\n");</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>No library, and total freedom. The generated code is hard to see between the quotes, and nothing prevents a name from being written directly in the text.</p>
+</div>
+<div class="paragraph">
+<p>A string template of Kotlin is easier to read: <code>"$service.read($id)"</code>. Genovify starts from there, and adds what a text does not have: declarations, scopes, imports, indentation.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="template-engines"><a class="anchor" href="#template-engines"></a>Template engines</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="https://velocity.apache.org">Velocity</a>, <a href="https://github.com/spullara/mustache.java">Mustache</a>, <a href="https://github.com/jknack/handlebars.java">Handlebars</a>, <a href="https://quarkus.io/guides/qute">Qute</a>. With Qute:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>public {java.type(Account)} load({java.type(Service)} {service}, String {id}) {
+    {java.type(Account)} {account} = {service}.read({id});
+    if ({account} == null) {
+        throw new {java.type(NotFound)}({id});
+    }
+    return {account};
+}</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The template looks like the result, and can be read without knowing the generator. This is the best choice for much fixed text and little logic.</p>
+</div>
+<div class="paragraph">
+<p>A template knows nothing about Java. The imports need a function that you write, here <code>java.type</code>. A condition inside a line is hard to read. And the engines are made for HTML pages,
+so some defaults are dangerous for source code:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top"><a href="https://velocity.apache.org">Velocity 2.5</a></th>
+<th class="tableblock halign-left valign-top"><a href="https://github.com/spullara/mustache.java">Mustache.java 0.9.14</a></th>
+<th class="tableblock halign-left valign-top"><a href="https://github.com/jknack/handlebars.java">Handlebars.java 4.6.1</a></th>
+<th class="tableblock halign-left valign-top"><a href="https://quarkus.io/guides/qute">Qute 3.40</a></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A name which does not exist</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">written as it is; an error in strict mode</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>writes nothing</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>writes nothing</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">an error</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>List&lt;String&gt;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">correct</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>List&amp;lt;String&amp;gt;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>List&amp;lt;String&amp;gt;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">correct</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Mustache and Handlebars need another escaping strategy. With Velocity, <code>$service.read($id)</code> calls the method on the object of the generator: write <code>${service}.read($id)</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="javapoet"><a class="anchor" href="#javapoet"></a>JavaPoet</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">MethodSpec.methodBuilder("load")
+        .addModifiers(Modifier.PUBLIC)
+        .returns(ACCOUNT)
+        .addParameter(service)
+        .addParameter(id)
+        .addStatement("$T $N = $N.read($N)", ACCOUNT, account, service, id)
+        .beginControlFlow("if ($N == null)", account)
+        .addStatement("throw new $T($N)", NOT_FOUND, id)
+        .endControlFlow()
+        .addStatement("return $N", account)
+        .build()</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><a href="https://github.com/palantir/javapoet">JavaPoet</a> is the closest to Genovify: the structure is code, the statements are text, the imports are managed. The differences:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>The values are matched by position. <code>"$N.read($N)", id, service</code> gives <code>id.read(accountService)</code>, without an error.</p>
+</li>
+<li>
+<p>A block is opened and closed by two calls. In Genovify it is a block of the generator, and its variables do not exist outside.</p>
+</li>
+<li>
+<p>The layout is fixed, without groups of imports: a formatter is often needed after it.</p>
+</li>
+<li>
+<p>It is a Java library, for generators in Java. Genovify needs Kotlin.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><a href="https://github.com/square/javapoet">The project of Square</a> has had no release since 2020. <a href="https://github.com/palantir/javapoet">The fork of Palantir</a> is active.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="javaparser"><a class="anchor" href="#javaparser"></a>JavaParser</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="https://javaparser.org">JavaParser</a> reads Java code as a tree, changes it, and prints it. It can also build a file, with the bodies as text:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">cu.addClass("AccountReader")
+        .addMethod("load", Keyword.PUBLIC)
+        .setType("Account")
+        .setBody(StaticJavaParser.parseBlock("{ Account account = accountService.read(id); .. }"));</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>It knows all the syntax, and refuses a body which is not valid when the generator runs. It is the right tool to change existing code, which Genovify can not do.</p>
+</div>
+<div class="paragraph">
+<p>To write new files it is less comfortable: the printer chooses the layout, for example chained calls on one line, and the conflicts of imports are not handled.</p>
+</div>
+<div class="paragraph">
+<p>Both work together: the tests of Genovify use JavaParser to check that all the syntax can be generated.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="gizmo"><a class="anchor" href="#gizmo"></a>Gizmo</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="https://github.com/quarkusio/gizmo">Gizmo 2</a> is the library of Quarkus to generate bytecode:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">mc.body(b0 -&gt; {
+    LocalVar account = b0.localVar("account", b0.invokeInterface(READ, service, id));
+    b0.ifNull(account, b1 -&gt; {
+        b1.throw_(b1.new_(ConstructorDesc.of(NOT_FOUND, STRING), id));
+    });
+    b0.return_(account);
+});</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>There is no source file to read, so it answers another need. But the way to write a generator is the model of Genovify: <code>localVar</code> declares a variable and returns it, a block is a lambda.</p>
+</div>
+<div class="paragraph">
+<p>The main difference is the expressions, which are text in Genovify. If you know Gizmo:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Gizmo</th>
+<th class="tableblock halign-left valign-top">Genovify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Statements, kinds of types</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The same functions, or close to them</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Expressions: <code>add</code>, <code>eq</code>, <code>invokeVirtual</code>, <code>new_</code>, <code>cast</code>, &#8230;&#8203;</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">text</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>exprEquals</code>, <code>exprHashCode</code>, <code>exprToString</code>, arrays</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>equalsAndHashCode</code>, <code>toStringOf</code> in <code>genovify-java-beans</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>autoClose</code>, <code>locked</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>tryWith</code>, <code>try_</code> with <code>finally_</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>withList</code>, <code>withMap</code>, <code>withString</code>, &#8230;&#8203;</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">text</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>line</code>, <code>goto_</code>, memory fences, dynamic constants</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">specific to bytecode</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="genovify"><a class="anchor" href="#genovify"></a>Genovify</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">method("load", returns = ACCOUNT) {
+    val service = parameter("accountService", SERVICE)
+    val id = parameter("id", STRING)
+    body {
+        val account = localVar("account", ACCOUNT, "$service.read($id)")
+        if_("$account == null") {
+            throw_(NOT_FOUND, id)
+        }
+        return_(account)
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>To try it, start with the <a href="user-guide.html">user guide</a>. What it does not do well:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>The generators must be written in Kotlin.</p>
+</li>
+<li>
+<p>An expression is not checked when the generator runs, only when the generated code is compiled.</p>
+</li>
+<li>
+<p>It writes files, and can not read or change existing ones.</p>
+</li>
+<li>
+<p>It is young. JavaPoet and the template engines have been used for years.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The reasons of these choices are in the <a href="adr/index.html">decision records</a>, in particular <a href="adr/0003-text-instead-of-a-syntax-tree.html">ADR 3</a> and
+<a href="adr/0006-structure-is-code-expressions-are-text.html">ADR 6</a>.</p>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-30 12:56:17 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

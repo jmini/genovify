@@ -1,0 +1,1 @@
+sourceset_dependencies = '{":genovify-kotlin/main":[],":genovify-core/main":[],":genovify-java/main":[],":genovify-testing/main":[],":genovify-typescript/main":[],":genovify-java-beans/main":[]}'

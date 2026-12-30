@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Kotlin and TypeScript</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">Genovify</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html">User guide</a></li>
+<li><details><summary class="current">Reference</summary>
+<ul>
+<li><a href="java-dsl.html">Write Java code</a></li>
+<li><a href="integration.html">Generate in your build</a></li>
+<li><a href="java-coverage.html">Java coverage</a></li>
+<li><a href="other-languages.html" class="current" aria-current="page">Kotlin and TypeScript</a></li>
+<li><a href="https://jmini.github.io/genovify/api/index.html">API documentation</a></li>
+</ul></details></li>
+<li><a href="comparison.html">Comparison</a></li>
+<li><details><summary>Project</summary>
+<ul>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="adr/index.html">Decision records</a></li>
+<li><a href="build.html">Build and release</a></li>
+<li><a href="https://github.com/jmini/genovify">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>Kotlin and TypeScript</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-30</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">Kotlin and TypeScript</a></span><ul class="sectlevel1">
+<li><a href="#kotlin">Kotlin</a>
+<ul class="sectlevel2">
+<li><a href="#a-first-file">A first file</a></li>
+<li><a href="#type-parameters-annotations-and-try">Type parameters, annotations and <code>try</code></a></li>
+<li><a href="#what-is-missing">What is missing</a></li>
+</ul>
+</li>
+<li><a href="#typescript">TypeScript</a>
+<ul class="sectlevel2">
+<li><a href="#a-first-file-2">A first file</a></li>
+<li><a href="#type-parameters-extends-async-and-try">Type parameters, <code>extends</code>, <code>async</code> and <code>try</code></a></li>
+<li><a href="#what-is-missing-2">What is missing</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Genovify is a Kotlin library to write <em>generators</em>: programs which write source files. It is made to generate Java. Two proofs of concept generate Kotlin and TypeScript in the same way: a function for what has a block or declares a name, text for the expressions, and types which bring their import.
+<a href="java-dsl.html">Write Java code</a> explains these principles.</p>
+</div>
+<div class="paragraph">
+<p>The two modules only have the most common declarations and statements, the rest is free text. They are not published: to try them, clone <a href="https://github.com/jmini/genovify">the project</a> and start from their tests.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="kotlin"><a class="anchor" href="#kotlin"></a>Kotlin</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="a-first-file"><a class="anchor" href="#a-first-file"></a>A first file</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">@Test
+fun accounts() =
+    GeneratedFiles.assertUpToDate(
+        Path.of("src/fixture/kotlin"),
+        kotlinFile("fixture", "Accounts") {
+            val account =
+                class_("Account", modifiers = "data") {
+                    kdoc("An account.")
+                    constructorVal("id", STRING)
+                    constructorVal("tags", LIST.of(STRING), default = "emptyList()")
+                }
+            val service =
+                interface_("AccountService", modifiers = "fun") {
+                    function_("read", returns = account.nullable) { parameter("id", STRING) }
+                }
+            function_("load", returns = account, receiver = service) {
+                val id = parameter("id", STRING)
+                body {
+                    val found = val_("account", "read($id)")
+                    if_("$found == null") { throw_("java.util.NoSuchElementException", id) }
+                    return_(found)
+                }
+            }</code></pre>
+</div>
+</div>
+<details>
+<summary class="title">The generated file, with some declarations that the example does not show</summary>
+<div class="content">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">package fixture
+
+import java.time.Duration
+import java.util.NoSuchElementException
+
+/**
+ * An account.
+ */
+data class Account(
+    val id: String,
+    val tags: List&lt;String&gt; = emptyList(),
+)
+
+fun interface AccountService {
+    fun read(id: String): Account?
+}
+
+fun AccountService.load(id: String): Account {
+    val account = read(id)
+    if (account == null) {
+        throw NoSuchElementException(id)
+    }
+    return account
+}
+
+object Limits {
+    const val MAX: Int = 3
+}
+
+fun describe(accounts: List&lt;Account&gt; = emptyList()): String {
+    var count = 0
+    outer@ for (account in accounts) {
+        for (tag in account.tags) {
+            if (tag.isEmpty()) {
+                continue@outer
+            }
+            if (count &gt;= Limits.MAX) {
+                break@outer
+            }
+        }
+        count++
+    }
+    return when (count) {
+        0, 1 -&gt; {
+            "few \$"
+        }
+
+        in 2..3 -&gt; {
+            val time: Duration = Duration.ofDays(1)
+            time.toString()
+        }
+
+        else -&gt; {
+            accounts
+                .map({ it -&gt; it.id })
+                .joinToString()
+        }
+    }
+}
+
+fun conflict(): other.Account? = null</code></pre>
+</div>
+</div>
+</div>
+</details>
+</div>
+<div class="sect2">
+<h3 id="type-parameters-annotations-and-try"><a class="anchor" href="#type-parameters-annotations-and-try"></a>Type parameters, annotations and <code>try</code></h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">class_("Cache") {
+    kdoc("Keeps the values.")
+    annotation("kotlin.Suppress", literal("unused"), literal("MemberVisibilityCanBePrivate"))
+    val k = typeParameter("K", "kotlin.Any")
+    val v = typeParameter("V", modifiers = "out")
+    val load = constructorVal("load", "($k) -&gt; $v", modifiers = "private")
+    val errors = val_("errors", value = "mutableListOf&lt;${type("kotlin.String")}&gt;()") { annotation("get:kotlin.jvm.JvmName", literal("errors")) }
+    function_("find", returns = v.nullable) {
+        annotation("kotlin.jvm.Synchronized")
+        val key = parameter("key", k)
+        body {
+            try_ { return_("$load($key)") }
+                .catch_("e", "java.io.IOException") { e -&gt; code("$errors += $e.toString()") }
+                .catch_("e", "kotlin.IllegalStateException") { e -&gt; throw_("java.lang.IllegalArgumentException", e) }
+                .finally_ { if_("$errors.size &gt; 1") { code("$errors.removeFirst()") } }
+            return_("null")
+        }
+    }
+}</code></pre>
+</div>
+</div>
+<details>
+<summary class="title">The generated file, with some declarations that the example does not show</summary>
+<div class="content">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">package fixture
+
+import java.io.IOException
+
+/**
+ * Keeps the values.
+ */
+@Suppress("unused", "MemberVisibilityCanBePrivate")
+class Cache&lt;K : Any, out V&gt;(
+    private val load: (K) -&gt; V,
+) {
+    @get:JvmName("errors")
+    val errors = mutableListOf&lt;String&gt;()
+
+    @Synchronized
+    fun find(key: K): V? {
+        try {
+            return load(key)
+        } catch (e: IOException) {
+            errors += e.toString()
+        } catch (e: IllegalStateException) {
+            throw IllegalArgumentException(e)
+        } finally {
+            if (errors.size &gt; 1) {
+                errors.removeFirst()
+            }
+        }
+        return null
+    }
+}
+
+inline fun &lt;reified T : Any&gt; List&lt;T&gt;.second(
+    @Suppress("UNUSED_PARAMETER") ignored: String = "",
+): T = this[1]
+
+fun single(
+    @Suppress a: String,
+) = a
+
+fun plain(
+    @Suppress a: String,
+    b: String,
+) = a
+
+class Named(
+    @field:Transient
+    val first: String,
+    val second: String,
+)</code></pre>
+</div>
+</div>
+</div>
+</details>
+</div>
+<div class="sect2">
+<h3 id="what-is-missing"><a class="anchor" href="#what-is-missing"></a>What is missing</h3>
+<div class="ulist">
+<ul>
+<li>
+<p>Secondary constructors</p>
+</li>
+<li>
+<p>Properties with accessors</p>
+</li>
+<li>
+<p>Type parameters with several bounds</p>
+</li>
+<li>
+<p><code>lambda</code> outside of a block</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="typescript"><a class="anchor" href="#typescript"></a>TypeScript</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="a-first-file-2"><a class="anchor" href="#a-first-file-2"></a>A first file</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">typeScriptFile("account/model/account.ts") {
+    val tag = type_("Tag", "'new' | 'old'")
+    interface_("Account") {
+        property("id", "string")
+        property("tags", "$tag[]", optional = true)
+    }
+},
+typeScriptFile("account/account-service.ts") {
+    val account = symbol("/account/model/account", "Account")
+    class_("AccountService") {
+        val accounts = field("accounts", "Map&lt;string, $account&gt;", value = "new Map()", modifiers = "private readonly")
+        method("load", returns = account) {
+            val id = parameter("id", "string")
+            body {
+                val found = const_("account", "this.$accounts.get($id)")
+                if_("$found === undefined") { throw_("Error", "${literal("Not found: ")} + $id") }
+                return_(found)
+            }
+        }
+    }</code></pre>
+</div>
+</div>
+<details>
+<summary class="title">account.ts</summary>
+<div class="content">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-typescript" data-lang="typescript">export type Tag = 'new' | 'old';
+
+export interface Account {
+    id: string;
+    tags?: Tag[];
+}</code></pre>
+</div>
+</div>
+</div>
+</details>
+<details>
+<summary class="title">account-service.ts, with some declarations that the example does not show</summary>
+<div class="content">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-typescript" data-lang="typescript">import { Account } from './model/account';
+
+export class AccountService {
+    private readonly accounts: Map&lt;string, Account&gt; = new Map();
+
+    load(id: string): Account {
+        const account = this.accounts.get(id);
+        if (account === undefined) {
+            throw new Error('Not found: ' + id);
+        }
+        return account;
+    }
+}
+
+export interface Listener {
+    changed(account: Account): void;
+}
+
+export const LIMIT: number = 2;
+
+export function describe(accounts: Account[]): string {
+    let count = 0;
+    outer: for (const account of accounts) {
+        for (const tag of account.tags ?? []) {
+            if (tag === 'old') {
+                continue outer;
+            }
+        }
+        count++;
+    }
+    if (count &gt; LIMIT) {
+        return 'it\'s "many"';
+    } else {
+        return accounts
+                .filter((account) =&gt; {
+                    return account.tags !== undefined;
+                })
+                .map((account) =&gt; account.id)
+                .join();
+    }
+}</code></pre>
+</div>
+</div>
+</div>
+</details>
+</div>
+<div class="sect2">
+<h3 id="type-parameters-extends-async-and-try"><a class="anchor" href="#type-parameters-extends-async-and-try"></a>Type parameters, <code>extends</code>, <code>async</code> and <code>try</code></h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-kotlin" data-lang="kotlin">typeScriptFile("cache/cache.ts") {
+    val source = interface_("Source") { method("load", returns = "Promise&lt;${typeParameter("T")}&gt;") { parameter("key", "string") } }
+    val sized = interface_("Sized") { property("size", "number") }
+    interface_("Clearable", extends = listOf(sized)) { method("clear") }
+    val cacheError = class_("CacheError", extends = "Error") { }
+    class_("Cache", extends = "Map&lt;string, T&gt;") {
+        val t = typeParameter("T", extends = "object")
+        val requested = field("requested", "string[]", value = "[]")
+        constructor {
+            parameter("source", "$source&lt;$t&gt;", modifiers = "private readonly")
+            body { code("super();") }
+        }
+        method("find", returns = "Promise&lt;$t&gt;", modifiers = "async") {
+            val key = parameter("key", "string")
+            body {
+                try_ {
+                    val value = const_("value", "this.get($key) ?? (await this.source.load($key))")
+                    code("this.set($key, $value);")
+                    return_(value)
+                }.catch_("error") { error -&gt;
+                    throw_(cacheError, "String($error)")
+                }.finally_ { code("this.$requested.push($key);") }
+            }
+        }
+    }</code></pre>
+</div>
+</div>
+<details>
+<summary class="title">The generated file, with some declarations that the example does not show</summary>
+<div class="content">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-typescript" data-lang="typescript">export interface Source&lt;T&gt; {
+    load(key: string): Promise&lt;T&gt;;
+}
+
+export interface Sized {
+    size: number;
+}
+
+export interface Clearable extends Sized {
+    clear(): void;
+}
+
+export class CacheError extends Error {
+}
+
+export class Cache&lt;T extends object&gt; extends Map&lt;string, T&gt; {
+    private requested: string[] = [];
+
+    constructor(private readonly source: Source&lt;T&gt;) {
+        super();
+    }
+
+    async find(key: string): Promise&lt;T&gt; {
+        try {
+            const value = this.get(key) ?? (await this.source.load(key));
+            this.set(key, value);
+            return value;
+        } catch (error) {
+            throw new CacheError(String(error));
+        } finally {
+            this.requested.push(key);
+        }
+    }
+}
+
+export async function first&lt;T&gt;(items: Promise&lt;T[]&gt;): Promise&lt;T | undefined&gt; {
+    return (await items)[0];
+}</code></pre>
+</div>
+</div>
+</div>
+</details>
+</div>
+<div class="sect2">
+<h3 id="what-is-missing-2"><a class="anchor" href="#what-is-missing-2"></a>What is missing</h3>
+<div class="ulist">
+<ul>
+<li>
+<p>Decorators</p>
+</li>
+<li>
+<p>Default exports</p>
+</li>
+<li>
+<p>Type parameters of <code>type_</code></p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-30 12:56:17 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

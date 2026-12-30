@@ -1,0 +1,2104 @@
+// Page: index.html
+:gh-repo-name: genovify
+:gh-repo-owner: jmini
+:github-readme: ../README.adoc
+
+:gh-repo-owner: jmini
+:gh-repo-name: genovify
+:project-name: Genovify
+:git-branch: main
+:license: http://www.apache.org/licenses/LICENSE-2.0
+:license-name: Apache 2.0 License
+
+:git-repository: {gh-repo-owner}/{gh-repo-name}
+:homepage: https://{gh-repo-owner}.github.io/{gh-repo-name}/
+:issues: https://github.com/{git-repository}/issues
+
+:projectpage: https://github.com/{gh-repo-owner}/{gh-repo-name}
+
+= {project-name}
+
+Write source code generators which look like the code they generate.
+
+A generator which writes source code with texts is hard to read, and its mistakes are only found in the generated code. Genovify is a Kotlin library to write generators of Java code
+which have the shape of the code they generate. Here `ACCOUNT`, `SERVICE`, `NOT_FOUND` and `STRING` are the Java types that the generated code uses, for example `val ACCOUNT = type("com.example.Account")`:
+
+[source,kotlin]
+----
+javaClass("com.example", "AccountReader") {
+    method("load", returns = ACCOUNT) {
+        val service = parameter("accountService", SERVICE)
+        val id = parameter("id", STRING)
+        body {
+            val account = localVar("account", ACCOUNT, "$service.read($id)")
+            if_("$account == null") {
+                throw_(NOT_FOUND, id)
+            }
+            return_(account)
+        }
+    }
+}
+----
+
+It generates this class:
+
+[source,java]
+----
+public class AccountReader {
+
+    public Account load(AccountService accountService, String id) {
+        Account account = accountService.read(id);
+        if (account == null) {
+            throw new NotFoundException(id);
+        }
+        return account;
+    }
+}
+----
+
+* A variable of the generated code is a variable of the generator: a typo does not compile, _Find usages_ and _Rename_ work.
+* The structure is code, the expressions are text: `"$service.read($id)"`.
+* The functions such as `method` or `if_` are the _Java DSL_ of Genovify.
+* The imports and the layout are handled: the result needs neither a formatter nor an _Organize imports_.
+
+
+== How it works
+
+[plantuml,overview,svg]
+....
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam ArrowColor #555555
+skinparam rectangle {
+  BorderColor #555555
+  BackgroundColor<<module>> #D6E6F7
+  BackgroundColor<<generated>> #DCEFD8
+  BackgroundColor<<manual>> #FFF3C4
+}
+hide stereotype
+
+rectangle "**Your data**\na table, a schema, an API description" <<manual>> as data
+rectangle "**Your generator**\nwritten in Kotlin with Genovify" <<manual>> as generator
+rectangle "**Java source files**\nin your project" <<generated>> as files
+rectangle "**Your program**" <<manual>> as program
+
+data --> generator : is read by
+generator --> files : writes
+files --> program : are compiled with
+....
+
+Yellow: yours. Green: generated.
+
+Genovify is the library of your generator. It does not read your data: this is ordinary Kotlin code, which you write as you want.
+It runs during the development, your program does not need it.
+
+Is it for you? Yes if the generated code depends on data, with loops and conditions, and if people read the result.
+For a long text where only a few names change, a template engine is simpler: see the xref:comparison.adoc[comparison].
+
+== Setup
+
+The generators have their own source set in your Gradle build. Your program needs neither Genovify nor Kotlin to run:
+
+[source,groovy]
+----
+plugins {
+    id 'java'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.21'
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    generator // your generator, it is not in the program
+}
+
+dependencies {
+    generatorImplementation 'fr.jmini.genovify:genovify-java:1.0.0'
+}
+----
+
+The xref:user-guide.adoc[user guide] has the complete project, with the task which runs the generator.
+
+== Documentation
+
+Start here:
+
+* xref:user-guide.adoc[User guide]: a first generator, from an empty project to the generated class
+
+To decide if it is for you:
+
+* xref:comparison.adoc[Comparison with other ways to generate code]: templates, JavaPoet, JavaParser, Gizmo
+
+Then, when you need it:
+
+* xref:java-dsl.adoc[Write Java code]: types, declarations, statements, expressions, reusable parts
+* xref:integration.adoc[Generate in your build]: delete the old files, check that the generated files are up to date, use a formatter, run with JBang
+* xref:java-coverage.adoc[Java coverage]: each element of the Java syntax and how to generate it
+* xref:other-languages.adoc[Kotlin and TypeScript]: proofs of concept for these languages
+* link:{homepage}api/index.html[API documentation]: all the functions
+
+To work on this project:
+
+* xref:architecture.adoc[Architecture]: the modules, and how a file is rendered
+* xref:adr/index.adoc[Architecture decision records]: why it is built this way
+* xref:build.adoc[Build and release]
+
+== Links
+
+* link:{projectpage}[GitHub project]
+* link:{issues}[Issue tracker]
+
+TIP: Do you want to improve this page? Please git-link:self[edit it on GitHub, edit].
+
+== Get in touch
+
+Use the link:{issues}[{project-name} issue tracker] on GitHub.
+
+
+== License
+
+link:{license}[{license-name}]
+
+// Page: user-guide.html
+:gh-repo-name: genovify
+:gh-repo-owner: jmini
+= User guide
+:example: ../examples/currencies
+
+Genovify is a Kotlin library to write _generators_: programs which write Java source files. You need one when the code depends on data, for example the classes of an API from its description.
+In this guide you write a small generator, which makes an enum of currencies from a table. You run it with Gradle, and use the class that it generates.
+
+You do not need to know much of https://kotlinlang.org[Kotlin], the examples have all that is needed. To know if Genovify is the right choice, see the xref:comparison.adoc[comparison with other ways to generate code].
+
+== Before you start
+
+You need:
+
+* Java 17 or later, for example from https://adoptium.net[Adoptium]. `java -version` shows the version.
+* https://gradle.org/install/[Gradle], to create the project. It then uses its own copy, the Gradle wrapper.
+
+At the end, the project has these files. It is also in the repository of Genovify, in the folder https://github.com/{gh-repo-owner}/{gh-repo-name}/tree/main/examples/currencies[`examples/currencies`], without the wrapper and with the additions of xref:integration.adoc[Generate in your build]:
+
+----
+currencies
+├── build.gradle
+├── currencies.csv                              the data
+├── gradle/wrapper                              the Gradle wrapper
+├── gradlew, gradlew.bat                        the Gradle wrapper
+├── settings.gradle
+└── src
+    ├── generator/kotlin/example
+    │   └── GenerateCurrency.kt                 your generator
+    └── main/java/example
+        ├── Currency.java                       generated
+        └── Main.java                           your program
+----
+
+== Create the project
+
+Create an empty folder `currencies`. All the files are created in it, and all the commands are run in it.
+
+Create `currencies.csv`:
+
+----
+code,label,digits
+CHF,Swiss Franc,2
+EUR,Euro,2
+JPY,Japanese Yen,0
+----
+
+Create `settings.gradle`:
+
+[source,groovy]
+----
+rootProject.name = 'currencies'
+----
+
+Create `build.gradle`. The generator has its own source set: your program needs neither Genovify nor Kotlin to run.
+
+[source,groovy]
+----
+plugins {
+    id 'java'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.21'
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    generator // your generator, it is not in the program
+}
+
+dependencies {
+    generatorImplementation 'fr.jmini.genovify:genovify-java:1.0.0'
+}
+
+tasks.register('generate', JavaExec) {
+    classpath = sourceSets.generator.runtimeClasspath
+    mainClass = 'example.GenerateCurrencyKt'
+}
+
+compileJava {
+    mustRunAfter 'generate' // for './gradlew generate run'
+}
+
+tasks.register('run', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'example.Main'
+}
+
+----
+
+Create the Gradle wrapper:
+
+[source,shell]
+----
+gradle wrapper --gradle-version 9.8.2
+----
+
+== Write the generator
+
+Create `src/generator/kotlin/example/GenerateCurrency.kt`:
+
+[source,kotlin]
+----
+package example
+
+import fr.jmini.genovify.core.SourceFile
+import fr.jmini.genovify.java.FINAL
+import fr.jmini.genovify.java.PRIVATE
+import fr.jmini.genovify.java.javaEnum
+import fr.jmini.genovify.java.literal
+import fr.jmini.genovify.java.type
+import java.nio.file.Files
+import java.nio.file.Path
+
+private val STRING = type("java.lang.String")
+private val DECIMAL = type("java.math.BigDecimal") // <1>
+private val ROUNDING = type("java.math.RoundingMode")
+
+fun main() { // <2>
+    val rows = Files.readAllLines(Path.of("currencies.csv")).drop(1).map { it.split(",") }
+    currencyFile(rows).writeTo(Path.of("src/main/java"))
+}
+
+fun currencyFile(rows: List<List<String>>): SourceFile =
+    javaEnum("example", "Currency") { // <3>
+        javadoc("Generated from currencies.csv, do not edit.")
+        for ((code, label, digits) in rows) { // <4>
+            constant(code, literal(label), digits) // <5>
+        }
+
+        val label = field("label", STRING, modifiers = PRIVATE + FINAL) // <6>
+        val digits = field("digits", "int", modifiers = PRIVATE + FINAL)
+        constructor {
+            val labelParameter = parameter("label", STRING)
+            val digitsParameter = parameter("digits", "int")
+            body {
+                code("this.$label = $labelParameter;") // <7>
+                code("this.$digits = $digitsParameter;")
+            }
+        }
+
+        method("getLabel", returns = STRING) {
+            body { return_(label) }
+        }
+
+        method("format", returns = STRING) {
+            val amount = parameter("amount", DECIMAL)
+            body {
+                if_("$amount == null") { // <8>
+                    return_(literal(""))
+                }
+                val rounded = localVar("rounded", DECIMAL, "$amount.setScale($digits, $ROUNDING.HALF_UP)")
+                return_("$rounded + ${literal(" ")} + name()")
+            }
+        }
+    }
+----
+<1> A Java type, with its qualified name. Used in a text or as a parameter, it gives the simple name and adds the import.
+<2> Reads the data, and writes the file in the source folder.
+<3> Describes the file, and returns it. There is also `javaClass`, `javaInterface` and `javaRecord`.
+<4> An ordinary loop of Kotlin. It runs in the generator, and calls `constant` once for each line of the table.
+<5> `literal` gives a text of the generated code, with its quotes: `"Swiss Franc"`.
+<6> Adds a field, and returns it. `$label` in a text is then the name of this field.
+<7> A statement of the generated code, written as text.
+<8> The statements with a block or a name have a function: `if_`, `return_`, `localVar`. The underscore is for the words that Kotlin or Java reserve.
+
+== Run the generator
+
+[source,shell]
+----
+./gradlew generate
+----
+
+It writes `src/main/java/example/Currency.java`:
+
+[source,java]
+----
+package example;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+/**
+ * Generated from currencies.csv, do not edit.
+ */
+public enum Currency {
+
+    CHF("Swiss Franc", 2),
+    EUR("Euro", 2),
+    JPY("Japanese Yen", 0);
+
+    private final String label;
+
+    private final int digits;
+
+    Currency(String label, int digits) {
+        this.label = label;
+        this.digits = digits;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    public String format(BigDecimal amount) {
+        if (amount == null) {
+            return "";
+        }
+        BigDecimal rounded = amount.setScale(digits, RoundingMode.HALF_UP);
+        return rounded + " " + name();
+    }
+}
+----
+
+== Use the generated code
+
+It is a class as any other. Create `src/main/java/example/Main.java`:
+
+[source,java]
+----
+package example;
+
+import java.math.BigDecimal;
+
+public class Main {
+
+    public static void main(String[] args) {
+        BigDecimal amount = new BigDecimal("1234.567");
+        for (Currency currency : Currency.values()) {
+            System.out.println(currency.getLabel() + ": " + currency.format(amount));
+        }
+    }
+}
+----
+
+[source,shell]
+----
+./gradlew run
+----
+
+----
+Swiss Franc: 1234.57 CHF
+Euro: 1234.57 EUR
+Japanese Yen: 1235 JPY
+----
+
+Commit the generated file with the rest: the project compiles without running the generator, and git shows what a change of the generator does.
+
+== Change something
+
+Add the line `USD,US Dollar,2` to `currencies.csv`, and run `./gradlew generate run`. The enum has a new constant.
+
+Now make a mistake in the generator, and run it again. Undo each mistake before the next one:
+
+* Rename `val rounded` to `val result`, without the text `"$rounded + .."`: the generator does not compile.
+* Declare a second variable `"amount"` with `localVar("amount", DECIMAL)`: the generator stops with `Name already in scope: amount`.
+* Write `"$amount.setScal(..)"`: nothing stops the generator, the name of a method is text. `./gradlew generate run` fails when it compiles `Currency.java`.
+
+The last one is the limit to know: **compile the generated code** in your build, as this project does. The generator is not compiled with `Currency.java`, so it can always run again and repair it.
+
+== Next
+
+* xref:java-dsl.adoc[Write Java code]: types, declarations, statements, lambdas, and your own reusable parts
+* xref:integration.adoc[Generate in your build]: delete the old files, check in a test that the generated files are up to date, and use a formatter
+* xref:java-coverage.adoc[Java coverage]: the function for each element of the Java syntax
+* xref:other-languages.adoc[Kotlin and TypeScript]: generate Kotlin or TypeScript
+
+// Page: java-dsl.html
+= Write Java code
+:guide: ../genovify-java/src/test/kotlin/fr/jmini/genovify/java/guide/UserGuideTest.kt
+:generated: ../genovify-java/src/fixture/java/fixture/guide
+:beans: ../genovify-java-beans/src
+
+With Genovify, a _generator_ is a Kotlin program which writes Java files. It describes them with functions such as `javaClass`, `method` or `if_`. Together they are the _Java DSL_.
+This page is its reference, one topic after the other. To write a first generator, start with the xref:user-guide.adoc[user guide].
+
+A complete example. The Java types that the generated code uses come first. The package `fixture` is the one of the tests of Genovify, use yours:
+
+[source,kotlin,indent=0]
+----
+private val STRING = type("java.lang.String")
+private val LIST = type("java.util.List")
+private val ACCOUNT = type("fixture.model.Account")
+private val SERVICE = type("fixture.model.AccountService")
+private val NOT_FOUND = type("fixture.model.NotFoundException")
+----
+
+A function describes the file:
+
+[source,kotlin,indent=0]
+----
+    private fun accountReaderFile() =
+        javaClass("fixture.guide", "AccountReader") {
+            method("load", returns = ACCOUNT) {
+                val service = parameter("accountService", SERVICE)
+                val id = parameter("id", STRING)
+                body {
+                    val account = localVar("account", ACCOUNT, "$service.read($id)")
+                    if_("$account == null") {
+                        throw_(NOT_FOUND, id)
+                    }
+                    return_(account)
+                }
+            }
+        }
+----
+
+`accountReaderFile().writeTo(Path.of("src/main/java"))` writes it:
+
+[source,java]
+----
+package fixture.guide;
+
+import fixture.model.Account;
+import fixture.model.AccountService;
+import fixture.model.NotFoundException;
+
+public class AccountReader {
+
+    public Account load(AccountService accountService, String id) {
+        Account account = accountService.read(id);
+        if (account == null) {
+            throw new NotFoundException(id);
+        }
+        return account;
+    }
+}
+----
+
+The other examples of this page use the same types. They are included from the tests of Genovify: the generators are run, and the generated files are compiled.
+For the function of one element of the syntax, see the table of the xref:java-coverage.adoc[Java coverage].
+
+== The rule
+
+* **The structure is code.** What declares a name or opens a block has a function: `method`, `localVar`, `if_`. The functions named after a Java keyword end with an underscore.
+* **The expressions are text.** A call, an operator or a field access is written as in Java: `"$service.read($id)"`.
+
+Three words are used on this page:
+
+_Block_:: What is between braces, in the generated code and in the generator: `if_("..") { }` opens a block.
+_Scope_:: The names which are visible at some place. A variable declared in a block is visible in this block and in the ones inside it.
+_Free text_:: Code given to the function `code(..)`, which is written as it is.
+
+[#types]
+== Types and imports
+
+A type is written with its qualified name. The generated file has the simple name and the import.
+A member type is written with its top level type: `java.util.Map.Entry` is `Map.Entry`, with the import of `java.util.Map`.
+
+* **Where a type is expected** (`returns`, the type of a variable, `throw_`, ...), give a `type(..)` or directly a text with
+qualified names: `"java.util.List<? extends com.foo.Bar>[]"`.
+* **In any other text**, use a `type(..)`: `"new $ACCOUNT($id)"`, or `"new ${type("java.util.ArrayList")}<>()"`.
+* `LIST.of(ACCOUNT)` adds type arguments, `ACCOUNT.array` is an array, `ACCOUNT.simpleName` is `Account`.
+* `ACCOUNT.member("Id")` is a type declared in another one, `Account.Id`. `LIST.of(ACCOUNT).arguments` gives the type arguments back, here `ACCOUNT`.
+* To build another name from a type, use `simpleName`: `"${ACCOUNT.simpleName}Id"` is `AccountId`. For another type, use a `type(..)`:
+`type("com.foo.AccountBuilder")` and not `"${ACCOUNT}Builder"`, which imports `Account`.
+* To compare a type, use `qualifiedName`.
+* `staticImport("java.util.stream.Collectors.toList")` imports a static method or field. If a variable or a method of the file has the same name,
+there is no import and it is written `Collectors.toList`.
+
+WARNING: Do not transform a text which contains a type, for example with `uppercase()`, `take(..)` or `length`: until the file is
+rendered, it does not contain the final name. A type which was cut is an error, the other cases are not detected.
+
+WARNING: A qualified name in a free text stays as it is: `code("java.util.List x;")` has no import. It is correct Java, but not pretty.
+A simple name in a free text (`code("List x;")`) has no import either, and does not compile. Nothing detects it when generating:
+compile the generated files in your tests.
+
+Two types with the same simple name: the first one is imported, the other one is written with its qualified name. The types of the
+same package and of `java.lang` have priority, since free text can use them without import. So do the types declared in the file.
+
+[source,kotlin,indent=0]
+----
+    private val conflicts =
+        javaClass("fixture.guide", "Conflicts", options = JavaOptions(finalVariables = true, fileComment = "Generated, do not edit.")) {
+            field("first", LIST)
+            field("second", "java.awt.List")
+            field("mine", "fixture.model.Integer")
+            field("theirs", "java.lang.Integer")
+        }
+----
+
+[source,java]
+----
+/*
+ * Generated, do not edit.
+ */
+package fixture.guide;
+
+import java.util.List;
+
+public class Conflicts {
+
+    private List first;
+
+    private java.awt.List second;
+
+    private fixture.model.Integer mine;
+
+    private Integer theirs;
+}
+----
+
+If the file uses a simple name that the generator does not know, for example a type inherited from a super class, reserve it:
+`javaFile("com.foo", "A") { reserve("Entry"); class_("A") { .. } }`.
+
+== Classes, enums, records, interfaces
+
+The order of `typeParameter`, `extends_`, `implements_`, `annotation` and `javadoc` does not matter. The members are in the order of the calls.
+
+[source,kotlin,indent=0]
+----
+    private val box =
+        javaClass("fixture.guide", "Box", modifiers = PUBLIC + FINAL) {
+            val content = typeParameter("T", "java.lang.Comparable<T>")
+            implements_("java.lang.Comparable<Box<$content>>")
+            javadoc("Contains a value.")
+
+            val value = field("value", content, modifiers = PRIVATE + FINAL)
+            constructor {
+                val parameter = parameter("value", content)
+                body { code("this.$value = $parameter;") }
+            }
+            method("compareTo", returns = "int") {
+                annotation("java.lang.Override")
+                val other = parameter("other", "Box<$content>")
+                body { return_("$value.compareTo($other.$value)") }
+            }
+            method("map", modifiers = PUBLIC + STATIC) {
+                val from = typeParameter("A", "java.lang.Comparable<A>")
+                val to = typeParameter("B", "java.lang.Comparable<B>")
+                returns = "Box<$to>"
+                val box = parameter("box", "Box<$from>")
+                val function = parameter("function", "java.util.function.Function<$from, $to>")
+                body { return_("new Box<>($function.apply($box.$value))") }
+            }
+        }
+----
+
+[source,java]
+----
+package fixture.guide;
+
+import java.util.function.Function;
+
+/**
+ * Contains a value.
+ */
+public final class Box<T extends Comparable<T>> implements Comparable<Box<T>> {
+
+    private final T value;
+
+    public Box(T value) {
+        this.value = value;
+    }
+
+    @Override
+    public int compareTo(Box<T> other) {
+        return value.compareTo(other.value);
+    }
+
+    public static <A extends Comparable<A>, B extends Comparable<B>> Box<B> map(Box<A> box, Function<A, B> function) {
+        return new Box<>(function.apply(box.value));
+    }
+}
+----
+
+A method without `body` must be `abstract` or `native`, or be in an interface.
+
+[source,kotlin,indent=0]
+----
+    private val level =
+        javaEnum("fixture.guide", "Level") {
+            val code = field("code", "int", modifiers = PRIVATE + FINAL)
+            constant("LOW", 1) { javadoc("The default.") }
+            constant("HIGH", 2)
+            constructor {
+                val parameter = parameter("code", "int")
+                body { code("this.$code = $parameter;") }
+            }
+            method("code", returns = "int") { body { return_(code) } }
+        }
+----
+
+[source,kotlin,indent=0]
+----
+    private val range =
+        javaRecord("fixture.guide", "Range") {
+            val start = component("start", "int")
+            val end = component("end", "int")
+            compactConstructor {
+                if_("$start > $end") { throw_("java.lang.IllegalArgumentException", literal("start is after end")) }
+            }
+        }
+----
+
+[source,kotlin,indent=0]
+----
+    private val named =
+        javaInterface("fixture.guide", "Named") {
+            method("name", returns = STRING) { }
+            method("displayName", returns = STRING, modifiers = DEFAULT) {
+                body { return_("name().toUpperCase()") }
+            }
+            // The type declared here is a variable of the generator, as the variables are
+            val anonymous =
+                record_("Anonymous") {
+                    component("name", STRING)
+                    implements_("fixture.guide.Named")
+                }
+            method("unknown", returns = "fixture.guide.Named", modifiers = STATIC) {
+                body { return_("new $anonymous(${literal("?")})") }
+            }
+        }
+----
+
+The modifiers are constants: `PUBLIC + STATIC + FINAL`, or `PACKAGE_PRIVATE` for none. They replace the default ones: `public` for a type,
+a method and a constructor, `public static` for a class in another type, `private` for a field. There is none in an interface, for a type in a block, and for the constructor of an enum. A parameter or a variable has `final = true`.
+
+Several types in one file: `javaFile(packageName, name) { class_("A") { } class_("B", modifiers = PACKAGE_PRIVATE) { } }`. +
+Other files: `javaAnnotationType`, `javaPackageInfo`, `javaModuleInfo`.
+
+== Javadoc
+
+The text given to `javadoc` is HTML. For a plain text, such as a description read from a schema, use `javadocText`: it escapes what Javadoc would read as HTML or as a tag.
+Add your own tags after it:
+
+[source,kotlin,indent=0]
+----
+                val description = "Finds the accounts of the team R&D with a balance < 0."
+                method("find", returns = LIST.of(ACCOUNT)) {
+                    val limit = parameter("limit", "int")
+                    javadoc("${javadocText(description)}\n\n@param $limit ${javadocText("a value > 0")}")
+                }
+----
+
+[source,java]
+----
+package fixture.guide;
+
+import java.util.List;
+
+import fixture.model.Account;
+
+public interface AccountFinder {
+
+    /**
+     * Finds the accounts of the team R&amp;D with a balance &lt; 0.
+     *
+     * @param limit a value &gt; 0
+     */
+    List<Account> find(int limit);
+}
+----
+
+== Annotations
+
+The values are text, a list of texts, or a nested annotation.
+
+[source,kotlin,indent=0]
+----
+                annotation("java.lang.Deprecated", "since" to literal("2"), "forRemoval" to true)
+                annotation("java.lang.SuppressWarnings", listOf(literal("unused"), literal("rawtypes")))
+                field("name", STRING) { annotation("fixture.declarations.Info", "name" to literal("a"), "links" to annotationOf("fixture.declarations.Info.Link", literal("b"))) }
+----
+
+[source,java]
+----
+package fixture.guide;
+
+import java.util.Map;
+
+import fixture.declarations.Info;
+import fixture.model.Nullable;
+
+@Deprecated(since = "2", forRemoval = true)
+@SuppressWarnings({ "unused", "rawtypes" })
+public class Annotations {
+
+    @Info(name = "a", links = @Info.Link("b"))
+    private String name;
+
+    private Map.@Nullable Entry<String, @Nullable Integer> entry;
+}
+----
+
+A parameter, a local variable or a field takes its annotations in a block: `parameter("id", STRING) { annotation("com.foo.Id") }`.
+
+An annotation of the type itself, such as the `@Nullable` of JSpecify, is written in the type, before the qualified name:
+
+[source,kotlin,indent=0]
+----
+                field("entry", "@fixture.model.Nullable java.util.Map.Entry<java.lang.String, @fixture.model.Nullable java.lang.Integer>")
+----
+
+The generated file has it where Java expects it: `Map.@Nullable Entry`, or `java.awt.@Nullable List` when the type is not imported.
+With `annotation(..)` it is written before the whole type. Java refuses this if the annotation is only allowed on a type (`TYPE_USE`) and
+the type is written with a dot.
+
+== Statements
+
+.if, with a loop in the generator
+[source,kotlin,indent=0]
+----
+                        val cases = if_("$values == null") { return_(-1) }
+                        listOf(1, 2).forEach { size ->
+                            cases.elseIf("$values.size() == $size") { code("$total += $size;") }
+                        }
+                        cases.else_ { code("$total++;") }
+----
+
+.instanceof with a variable
+[source,kotlin,indent=0]
+----
+                        ifInstanceOf("$values.get(0)", STRING, "text") { text -> code("$total += $text.length();") }
+----
+
+.Loops and labels
+[source,kotlin,indent=0]
+----
+                        val outer = label("outer")
+                        forEach("value", "java.lang.Object", values, label = outer) { value ->
+                            for_("i", "int", 0, { "$it < 10" }, { "$it++" }) { i ->
+                                if_("$value.equals($i)") { continue_(outer) }
+                            }
+                        }
+                        while_("$total > 100") { code("$total--;") }
+----
+
+.try
+[source,kotlin,indent=0]
+----
+                        tryWith {
+                            val reader = resource("reader", "java.io.Reader", "new ${type("java.io.StringReader")}(${literal("a")})")
+                            body { code("$total += $reader.read();") }
+                        }.catch_("e", "java.io.IOException | java.lang.IllegalStateException") { e ->
+                            throw_("java.lang.RuntimeException", e)
+                        }
+----
+
+.switch
+[source,kotlin,indent=0]
+----
+                        return_(
+                            switchOf("$total % 3") {
+                                caseOf(0, value = total)
+                                case_(1) {
+                                    val half = localVar("half", "int", "$total / 2")
+                                    yield_(half)
+                                }
+                                defaultOf(-1)
+                            },
+                        )
+----
+
+[%collapsible]
+.The generated code
+====
+[source,java]
+----
+package fixture.guide;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.StringReader;
+import java.util.List;
+
+public class Statements {
+
+    public static int statements(List<Object> values) throws IOException {
+        int total = 0;
+        if (values == null) {
+            return -1;
+        } else if (values.size() == 1) {
+            total += 1;
+        } else if (values.size() == 2) {
+            total += 2;
+        } else {
+            total++;
+        }
+        if (values.get(0) instanceof String text) {
+            total += text.length();
+        }
+        outer: for (Object value : values) {
+            for (int i = 0; i < 10; i++) {
+                if (value.equals(i)) {
+                    continue outer;
+                }
+            }
+        }
+        while (total > 100) {
+            total--;
+        }
+        try (Reader reader = new StringReader("a")) {
+            total += reader.read();
+        } catch (IOException | IllegalStateException e) {
+            throw new RuntimeException(e);
+        }
+        return switch (total % 3) {
+        case 0 -> total;
+        case 1 -> {
+            int half = total / 2;
+            yield half;
+        }
+        default -> -1;
+        };
+    }
+}
+----
+====
+
+See xref:java-coverage.adoc[Java coverage] for the others.
+
+A name declared twice is an error. If the other names around a variable come from your input, for example the parameters of a method, use `uniqueName`:
+`localVar(uniqueName("result"), ..)` declares `result`, or `result2` if this name is already used. There is an example in <<reusable-parts>>.
+
+== Expressions
+
+WARNING: A parameter hides a field with the same name, as in Java. `"$count"` is the text `count` for both: write `"this.$count"` for the field.
+
+An expression is a text. The functions of this section are for those which declare a name or open a block. They return a text, to be used in another one.
+
+.Lambdas: `lambda` with statements, `lambdaOf` with an expression
+[source,kotlin,indent=0]
+----
+                        val ids =
+                            localVar(
+                                "ids",
+                                LIST.of(STRING),
+                                chain(
+                                    "$accounts.stream()",
+                                    "map($ACCOUNT::id)",
+                                    "filter(${lambdaOf("id") { "!$it.isEmpty()" }})",
+                                    "map(${lambda("id") { id ->
+                                        val trimmed = localVar("trimmed", STRING, "$id.trim()")
+                                        return_("$trimmed + ${literal("!")}")
+                                    }})",
+                                    "collect(${staticImport("java.util.stream.Collectors.toList")}())",
+                                ),
+                            )
+----
+
+.Anonymous class
+[source,kotlin,indent=0]
+----
+                        code(
+                            "$ids.sort(${anonymousClass("java.util.Comparator<$STRING>") {
+                                method("compare", returns = "int") {
+                                    annotation("java.lang.Override")
+                                    val a = parameter("a", STRING)
+                                    val b = parameter("b", STRING)
+                                    body { return_("$b.compareTo($a)") }
+                                }
+                            }});",
+                        )
+----
+
+.Literals: escapes, suffixes and text blocks
+[source,kotlin,indent=0]
+----
+                        localVar("quoted", STRING, literal("C:\\temp \"x\""))
+                        localVar("big", "long", literal(10_000_000_000))
+                        localVar("unit", "java.util.concurrent.TimeUnit", literal(java.util.concurrent.TimeUnit.DAYS))
+                        localVar("primes", "int[]", array(listOf(2, 3, 5)))
+                        localVar("query", STRING, textBlock("SELECT *\nFROM account\n"))
+----
+
+.Long expressions: `argumentLines` writes one argument per line, `chain` one call per line
+[source,kotlin,indent=0]
+----
+                        val units = localVar("units", LIST.of(STRING), "$LIST.of(${argumentLines(listOf("day", "hour").map(::literal))})")
+                        localVar("upperCase", LIST.of(STRING), chain("$units.stream()", "map($STRING::toUpperCase)", "toList()"))
+----
+
+.Free text: when it starts with a new line, its common indentation is removed
+[source,kotlin,indent=0]
+----
+                        comment("Free text, for what the DSL does not have")
+                        code(
+                            """
+                    $ids.removeIf(
+                            String::isBlank);
+                """,
+                        )
+----
+
+[%collapsible]
+.The generated code
+====
+[source,java]
+----
+package fixture.guide;
+
+import static java.util.stream.Collectors.toList;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+import fixture.model.Account;
+
+public class Expressions {
+
+    public static List<String> expressions(List<Account> accounts) {
+        List<String> ids = accounts.stream()
+                .map(Account::id)
+                .filter(id -> !id.isEmpty())
+                .map(id -> {
+                    String trimmed = id.trim();
+                    return trimmed + "!";
+                })
+                .collect(toList());
+        ids.sort(new Comparator<String>() {
+
+            @Override
+            public int compare(String a, String b) {
+                return b.compareTo(a);
+            }
+        });
+        String quoted = "C:\\temp \"x\"";
+        long big = 10000000000L;
+        TimeUnit unit = TimeUnit.DAYS;
+        int[] primes = { 2, 3, 5 };
+        String query = """
+                SELECT *
+                FROM account
+                """;
+        List<String> units = List.of(
+                "day",
+                "hour");
+        List<String> upperCase = units.stream()
+                .map(String::toUpperCase)
+                .toList();
+        // Free text, for what the DSL does not have
+        ids.removeIf(
+                String::isBlank);
+        return ids;
+    }
+}
+----
+====
+
+WARNING: In a raw string (`"""`), a value on several lines breaks the common indentation. Build such a text by concatenation, or with `chain`.
+
+[#reusable-parts]
+== Reusable parts
+
+A part of the generated code which is often the same becomes an https://kotlinlang.org/docs/extensions.html[extension function] of the generator: a _reusable part_.
+
+With a https://kotlinlang.org/docs/context-parameters.html[context parameter], it can be called on a variable. The block is the one
+where the function is called.
+
+[source,kotlin,indent=0]
+----
+
+    /** Throws a `NotFoundException` when the variable is null. */
+    context(block: JavaBlock)
+    private fun Variable.standardNullCheck(id: Any) {
+        block.if_("$this == null") {
+            throw_(NOT_FOUND, id)
+        }
+    }
+----
+
+[source,kotlin,indent=0]
+----
+                method("load", returns = ACCOUNT) {
+                    val service = parameter("accountService", SERVICE)
+                    val id = parameter("id", STRING)
+                    body {
+                        val found = localVar("account", ACCOUNT, "$service.read($id)")
+                        found.standardNullCheck(id)
+                        return_(found)
+                    }
+                }
+----
+
+An extension of `JavaBlock` can take a part of the generated code as a parameter. `uniqueName` gives a name which is free where the function is called.
+
+[source,kotlin,indent=0]
+----
+
+    /** Fills a list in a loop, and returns the variable of the list. */
+    private fun JavaBlock.collect(
+        items: Any,
+        itemType: CharSequence,
+        resultType: CharSequence,
+        convert: JavaBlock.(Variable) -> Any,
+    ): Variable {
+        val result = localVar(uniqueName("result"), LIST.of(resultType), "new ${type("java.util.ArrayList")}<>()")
+        forEach(uniqueName("item"), itemType, items) { item ->
+            code("$result.add(${convert(item)});")
+        }
+        return result
+    }
+----
+
+An extension of `ClassCreator` adds members.
+
+[source,kotlin,indent=0]
+----
+    private fun ClassCreator.constant(
+        name: String,
+        value: String,
+    ) = field(name, STRING, value, modifiers = PUBLIC + STATIC + FINAL)
+----
+
+[%collapsible]
+.The generated code
+====
+[source,java]
+----
+package fixture.guide;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import fixture.model.Account;
+import fixture.model.AccountService;
+import fixture.model.NotFoundException;
+
+public class Macros {
+
+    public Account load(AccountService accountService, String id) {
+        Account account = accountService.read(id);
+        if (account == null) {
+            throw new NotFoundException(id);
+        }
+        return account;
+    }
+
+    public List<Account> loadAll(AccountService accountService, List<String> ids) {
+        List<Account> result = new ArrayList<>();
+        for (String item : ids) {
+            Account account = accountService.read(item);
+            if (account == null) {
+                throw new NotFoundException(item);
+            }
+            result.add(account);
+        }
+        return result;
+    }
+
+    public static final String DEFAULT_ID = "1";
+}
+----
+====
+
+== Beans
+
+`genovify-java-beans` is made of such functions. A whole class:
+
+[source,kotlin,indent=0]
+----
+    private val address =
+        JavaBean(
+            "fixture.beans",
+            "Address",
+            listOf(
+                JavaProperty("street", "java.lang.String", description = "With the number."),
+                JavaProperty("city", "java.lang.String", value = literal("Paris")),
+            ),
+            fluentSetters = true,
+        )
+
+    private val person =
+        JavaBean(
+            "fixture.beans",
+            "Person",
+            listOf(
+                JavaProperty("name", "java.lang.String"),
+                JavaProperty("active", "boolean", value = true),
+                JavaProperty("addresses", "java.util.List<${address.type}>", value = "new ${type("java.util.ArrayList")}<>()", itemName = "address"),
+            ),
+            description = "Someone.",
+        )
+----
+
+`javaBean(person)` generates the fields, getters, setters, `equals`, `hashCode` and `toString`:
+
+[%collapsible]
+.Person.java
+====
+[source,java]
+----
+package fixture.beans;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Someone.
+ */
+public class Person {
+
+    private String name;
+
+    private boolean active = true;
+
+    private List<Address> addresses = new ArrayList<>();
+
+    public String getName() {
+        return this.name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public boolean isActive() {
+        return this.active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public List<Address> getAddresses() {
+        return this.addresses;
+    }
+
+    public void setAddresses(List<Address> addresses) {
+        this.addresses = addresses;
+    }
+
+    public void addAddress(Address address) {
+        this.addresses.add(address);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.name, this.active, this.addresses);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        Person other = (Person) obj;
+        return Objects.equals(this.name, other.name)
+                && this.active == other.active
+                && Objects.equals(this.addresses, other.addresses);
+    }
+
+    @Override
+    public String toString() {
+        return "Person [name=" + this.name + ", active=" + this.active + ", addresses=" + this.addresses + "]";
+    }
+}
+----
+====
+
+Or some members only:
+
+[source,kotlin,indent=0]
+----
+    private val point =
+        javaClass("fixture.beans", "Point") {
+            val fields = listOf("x", "y").map { field(it, "int", modifiers = PRIVATE + FINAL) }
+            constructorOf(fields)
+            fields.forEach { getter(it) }
+            equalsAndHashCode(fields)
+        }
+----
+
+== What the generator detects
+
+These mistakes fail when the generator runs, with a message:
+
+* a name declared twice in the same scope, or in a scope around it. Fields are an exception: a parameter or a local variable can have the name of a field
+* a name which is not valid in Java
+* a statement added to an outer block while a nested block is open
+* code added between `if_` and `else_`, `try_` without `catch_` or `finally_`
+* a method without body which is not abstract, or the opposite
+* a text with a type, cut before the file is rendered
+
+These ones are only found when the generated code is compiled:
+
+* a type written in a text without `type(..)`
+* the name of a method, or anything else in a text
+
+== Options
+
+`JavaOptions` has the style of the file. Each function which creates a file has a parameter `options`: the example with two types of the same name, in <<types>>, uses it.
+
+[cols="2,2,4"]
+|===
+|Option |Default |Effect
+
+|`finalVariables` |`false` |The parameters and the local variables are `final`. Each one can change it with `final = ..`
+|`importGroups` |`java.`, `javax.`, `org.`, `com.` |The groups of imports, separated by an empty line. The other imports come last
+|`staticImportsFirst` |`true` |The static imports are before the others, or after them
+|`fileComment` |none |A comment at the start of the file, such as a license
+|===
+
+// Page: integration.html
+:gh-repo-name: genovify
+:gh-repo-owner: jmini
+= Generate in your build
+:example: ../examples/currencies
+
+A _generator_ written with Genovify is a Kotlin program, and the Java files that it writes are committed with the sources of the project. This page is about the build of such a project: how to delete the old files,
+to check that the generated files are up to date, to use a formatter, and to run a generator without Gradle. If you have no generator yet, the xref:user-guide.adoc[user guide] creates one, with a Gradle task to run it.
+
+The examples continue the project of this guide: its generator is in the source set `generator`, and the function `currencyFile(rows)` returns the generated file `Currency.java`.
+
+== Requirements
+
+Kotlin 2.4 or newer for the generators, and Java 17 or newer to run them. The generated code can be for an older version of Java.
+
+[#folders]
+== Delete the old files
+
+`writeTo` writes one file. When the names of the files depend on the data, a file of the previous run can remain. For folders with only generated files, give all the files to `GeneratedFolders`:
+
+[source,kotlin]
+----
+val files = listOf(currencyFile(rows)) // <1>
+val changes = GeneratedFolders(Path.of("src/main/java"), setOf("com/example/model")).write(files) // <2>
+println(changes) // <3>
+----
+<1> All the generated files: what `javaClass`, `javaEnum`, ... return. The generated types must be in the package `com.example.model`
+<2> The source folder, and the folders with only generated files. The class is in the package `fr.jmini.genovify.core`
+<3> For example `12 files generated, 2 written, 1 deleted`
+
+WARNING: It **deletes** the other files of these folders. Do not use it for a folder which has files written by hand.
+
+In a <<test,test>>, `assertFolderUpToDate` does the same. Both delete only files with the same extension as a generated file, but not in the same folders:
+
+[cols="2,3,3"]
+|===
+| |`GeneratedFolders.write` |`GeneratedFiles.assertFolderUpToDate`
+
+|Module |`genovify-core`, comes with `genovify-java` |`genovify-testing`
+|You give |Each folder. All the generated files are directly in one of them |One folder. The generated files are in it or in its sub folders
+|Deletes in |Each of these folders, not in their sub folders |This folder, and each sub folder which has a generated file
+|===
+
+So `assertFolderUpToDate` keeps the old files of a sub folder in which nothing is generated any more: delete them by hand.
+
+[#test]
+== Check the generated files in a test
+
+When a Gradle task runs the generator, somebody can change the generator and forget to run it, or edit a generated file by hand. A test finds both.
+
+Add this to the `build.gradle` of the user guide:
+
+[source,groovy]
+----
+dependencies {
+    testImplementation sourceSets.generator.runtimeClasspath // <1>
+    testImplementation 'fr.jmini.genovify:genovify-testing:1.0.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.14.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    inputs.files('currencies.csv', 'src/main/java') // <2>
+}
+----
+<1> The test calls the generator
+<2> The test reads these files: Gradle runs it again when they change
+
+And create `src/test/kotlin/example/GenerateCurrencyTest.kt`:
+
+[source,kotlin]
+----
+package example
+
+import fr.jmini.genovify.testing.GeneratedFiles
+import org.junit.jupiter.api.Test
+import java.nio.file.Files
+import java.nio.file.Path
+
+class GenerateCurrencyTest {
+    @Test
+    fun currency() {
+        val rows = Files.readAllLines(Path.of("currencies.csv")).drop(1).map { it.split(",") }
+        GeneratedFiles.assertUpToDate(Path.of("src/main/java"), currencyFile(rows))
+    }
+}
+----
+
+Run it with `./gradlew test`:
+
+* If the file is up to date, the test passes.
+* If not, the test **updates the file, then fails**. Review the change with git, and run it again: it passes.
+
+So the test can replace the task `generate`. In the continuous integration, a failure means that a generated file was not committed.
+
+For folders with only generated files, `assertFolderUpToDate` also deletes the files of a previous run: see <<folders>>.
+
+TIP: Gradle compiles the program before it runs this test. If a mistake in the generator writes a file which does not compile, the test can not repair it: run `./gradlew generate`, which does not need the program.
+This is why the generator is in its own source set.
+
+[#formatter]
+== With a formatter
+
+If the project formats its sources, the formatter must not change the generated files: the test which compares them would fail.
+Genovify has settings of the Eclipse formatter which change nothing in a generated file: copy https://github.com/{gh-repo-owner}/{gh-repo-name}/blob/main/.settings/org.eclipse.jdt.core.prefs[`.settings/org.eclipse.jdt.core.prefs`] from its repository. With the Gradle plugin of https://github.com/diffplug/spotless[Spotless]:
+
+[source,groovy]
+----
+spotless {
+    java {
+        importOrder 'java', 'javax', 'org', 'com', '' // <1>
+        eclipse('4.35').configFile('.settings/org.eclipse.jdt.core.prefs')
+    }
+}
+----
+<1> The default of `importGroups` in `JavaOptions`
+
+These settings matter the most. The others are the layout of the generator, for example no indentation of `case`:
+
+[cols="3,2"]
+|===
+|Setting |Reason
+
+|`compiler.source`, `compiler.compliance`, `compiler.codegen.targetPlatform`: the Java version of the generated code |With `1.8`, records and sealed types are damaged
+|`formatter.lineSplit=9999`, `formatter.comment.line_length=9999`, `formatter.join_wrapped_lines=false` |The generator chooses where a line ends
+|`formatter.alignment_for_selector_in_method_invocation=16` |Chained calls stay as they are written, on one line or several
+|`formatter.alignment_for_enum_constants=49` |One constant per line
+|`formatter.comment.insert_new_line_for_parameter=do not insert`, `formatter.comment.indent_parameter_description=false` |The Javadoc stays as it is written
+|===
+
+With other settings, exclude the folder of the generated files with `targetExclude`.
+
+The Kotlin files generated by the xref:other-languages.adoc[proof of concept for Kotlin] match the standard rules of ktlint.
+
+[#jbang]
+== Without Gradle
+
+https://www.jbang.dev[JBang] runs a Kotlin file as a script. This is useful if your project has another build tool. Add these lines at the start of `GenerateCurrency.kt`, the rest of the file does not change:
+
+[source,kotlin]
+----
+///usr/bin/env jbang "$0" "$@" ; exit $?
+//JAVA 17+
+//KOTLIN 2.4.21
+//DEPS fr.jmini.genovify:genovify-java:1.0.0
+----
+
+Run it in the folder of `currencies.csv`:
+
+[source,shell]
+----
+jbang src/generator/kotlin/example/GenerateCurrency.kt
+----
+
+// Page: java-coverage.html
+= Java coverage
+
+With Genovify, a _generator_ is a Kotlin program which writes Java files, with functions such as `method` or `if_`: the _DSL_. This page has the function for each element of the Java syntax. The explanations and the examples are in xref:java-dsl.adoc[Write Java code].
+
+"Text" means that there is no function: write it as in Java, for example `"$service.read($id)"`. The structure has functions, the expressions are text: xref:adr/0006-structure-is-code-expressions-are-text.adoc[ADR 6] says why.
+
+If a text declares a name, `binding` makes a variable of the generator from it, to use it in the statements which follow:
+
+[source,kotlin]
+----
+val number = binding("number", "java.lang.Number")
+if_("!($value instanceof ${type("java.lang.Number")} $number)") { return_(0) }
+return_("$number.intValue()")
+----
+
+The test `JavaSyntaxTest` checks this: it parses the generated files with https://javaparser.org[JavaParser], and expects each kind of node of its syntax tree.
+
+== Files and types
+
+[cols="2,3,1"]
+|===
+|Java |DSL |Since Java
+
+|File with several types |`javaFile` |
+|Class, interface, enum |`javaClass`, `javaInterface`, `javaEnum`; `class_`, `interface_`, `enum_` inside a type or a block |
+|Annotation type |`javaAnnotationType`, `annotationType`, `element` |
+|Record, compact constructor |`javaRecord`, `record_`, `component`, `compactConstructor` |16
+|Sealed types |`modifiers = SEALED`, `permits_` |17
+|`package-info.java` |`javaPackageInfo` |
+|`module-info.java` |`javaModuleInfo` |9
+|Import, static import |`type`, `staticImport` |
+|Import with `*`, `import module` |not supported |
+|File without class |not supported |25
+|===
+
+== Members
+
+[cols="2,3,1"]
+|===
+|Java |DSL |Since Java
+
+|Field |`field` |
+|Method, constructor |`method`, `constructor` |
+|Parameter, receiver parameter, `throws` |`parameter`, `receiver`, `throws_` |
+|Type parameters and bounds |`typeParameter` |
+|Initializers |`staticInitializer`, `instanceInitializer` |
+|Enum constant, with a body |`constant` |
+|Annotation, nested annotation |`annotation`, `annotationOf` |
+|Annotation of a type |text of the type: `"@com.foo.Nullable java.util.Map.Entry"` |
+|Javadoc |`javadoc`, `javadocText` for a plain text |
+|Javadoc in Markdown |`markdownJavadoc` |23
+|Comment |`comment`, `JavaOptions.fileComment` |
+|Several variables in a declaration: `int a, b;` |text, with `binding` for the names |
+|===
+
+== Statements
+
+[cols="2,3,1"]
+|===
+|Java |DSL |Since Java
+
+|Local variable |`localVar` |
+|`var` |`type = "var"` |10
+|`if` / `else if` / `else` |`if_`, `elseIf`, `else_` |
+|`if` with `instanceof Type name` |`ifInstanceOf` |16
+|`for`, `for` each |`for_`, `forEach` |
+|`while`, `do` |`while_`, `doWhile` |
+|`break`, `continue`, labels |`break_`, `continue_`, `label` |
+|`switch` with arrows |`switch_`, `case_`, `caseOf`, `default_`, `defaultOf` |14
+|`switch` with colons |`switch_(arrows = false)` |
+|Patterns in a `switch` |`caseType`, `casePattern` |21
+|`try`, `catch`, `finally` |`try_`, `catch_`, `finally_` |
+|`try` with resources |`tryWith`, `resource` |7
+|`return`, `throw`, `yield`, `assert` |`return_`, `throw_`, `yield_`, `assert_` |
+|`this(..)`, `super(..)` |`this_`, `super_` |
+|`synchronized`, block |`synchronized_`, `block_` |
+|Local class, interface, enum, record |`class_`, `interface_`, `enum_`, `record_` |16
+|Expression as a statement, assignment |text, with `code` |
+|===
+
+== Expressions
+
+[cols="2,3,1"]
+|===
+|Java |DSL |Since Java
+
+|Lambda |`lambda`, `lambdaOf`, `typedLambda` |8
+|`switch` as an expression |`switchOf` |14
+|Anonymous class |`anonymousClass` |
+|Literals |`literal` |
+|Text block |`textBlock` |15
+|Array initializer |`array`, `arrayLines` |
+|Pattern in an expression |text, with `binding` for the names |16
+|Unnamed variable `+_+` |`+"_"+` as a name, can be used several times |22
+|Calls, one per line |`chain` |
+|Arguments of a call, one per line |`argumentLines` |
+|Call, field access, operator, cast, `new`, array access, conditional, method reference, class literal |text |
+|===
+
+// Page: other-languages.html
+:gh-repo-name: genovify
+:gh-repo-owner: jmini
+= Kotlin and TypeScript
+
+Genovify is a Kotlin library to write _generators_: programs which write source files. It is made to generate Java. Two proofs of concept generate Kotlin and TypeScript in the same way: a function for what has a block or declares a name, text for the expressions, and types which bring their import.
+xref:java-dsl.adoc[Write Java code] explains these principles.
+
+The two modules only have the most common declarations and statements, the rest is free text. They are not published: to try them, clone https://github.com/{gh-repo-owner}/{gh-repo-name}[the project] and start from their tests.
+
+== Kotlin
+
+=== A first file
+
+[source,kotlin,indent=0]
+----
+
+    @Test
+    fun accounts() =
+        GeneratedFiles.assertUpToDate(
+            Path.of("src/fixture/kotlin"),
+            kotlinFile("fixture", "Accounts") {
+                val account =
+                    class_("Account", modifiers = "data") {
+                        kdoc("An account.")
+                        constructorVal("id", STRING)
+                        constructorVal("tags", LIST.of(STRING), default = "emptyList()")
+                    }
+                val service =
+                    interface_("AccountService", modifiers = "fun") {
+                        function_("read", returns = account.nullable) { parameter("id", STRING) }
+                    }
+                function_("load", returns = account, receiver = service) {
+                    val id = parameter("id", STRING)
+                    body {
+                        val found = val_("account", "read($id)")
+                        if_("$found == null") { throw_("java.util.NoSuchElementException", id) }
+                        return_(found)
+                    }
+                }
+----
+
+[%collapsible]
+.The generated file, with some declarations that the example does not show
+====
+[source,kotlin]
+----
+package fixture
+
+import java.time.Duration
+import java.util.NoSuchElementException
+
+/**
+ * An account.
+ */
+data class Account(
+    val id: String,
+    val tags: List<String> = emptyList(),
+)
+
+fun interface AccountService {
+    fun read(id: String): Account?
+}
+
+fun AccountService.load(id: String): Account {
+    val account = read(id)
+    if (account == null) {
+        throw NoSuchElementException(id)
+    }
+    return account
+}
+
+object Limits {
+    const val MAX: Int = 3
+}
+
+fun describe(accounts: List<Account> = emptyList()): String {
+    var count = 0
+    outer@ for (account in accounts) {
+        for (tag in account.tags) {
+            if (tag.isEmpty()) {
+                continue@outer
+            }
+            if (count >= Limits.MAX) {
+                break@outer
+            }
+        }
+        count++
+    }
+    return when (count) {
+        0, 1 -> {
+            "few \$"
+        }
+
+        in 2..3 -> {
+            val time: Duration = Duration.ofDays(1)
+            time.toString()
+        }
+
+        else -> {
+            accounts
+                .map({ it -> it.id })
+                .joinToString()
+        }
+    }
+}
+
+fun conflict(): other.Account? = null
+----
+====
+
+=== Type parameters, annotations and `try`
+
+[source,kotlin,indent=0]
+----
+                class_("Cache") {
+                    kdoc("Keeps the values.")
+                    annotation("kotlin.Suppress", literal("unused"), literal("MemberVisibilityCanBePrivate"))
+                    val k = typeParameter("K", "kotlin.Any")
+                    val v = typeParameter("V", modifiers = "out")
+                    val load = constructorVal("load", "($k) -> $v", modifiers = "private")
+                    val errors = val_("errors", value = "mutableListOf<${type("kotlin.String")}>()") { annotation("get:kotlin.jvm.JvmName", literal("errors")) }
+                    function_("find", returns = v.nullable) {
+                        annotation("kotlin.jvm.Synchronized")
+                        val key = parameter("key", k)
+                        body {
+                            try_ { return_("$load($key)") }
+                                .catch_("e", "java.io.IOException") { e -> code("$errors += $e.toString()") }
+                                .catch_("e", "kotlin.IllegalStateException") { e -> throw_("java.lang.IllegalArgumentException", e) }
+                                .finally_ { if_("$errors.size > 1") { code("$errors.removeFirst()") } }
+                            return_("null")
+                        }
+                    }
+                }
+----
+
+[%collapsible]
+.The generated file, with some declarations that the example does not show
+====
+[source,kotlin]
+----
+package fixture
+
+import java.io.IOException
+
+/**
+ * Keeps the values.
+ */
+@Suppress("unused", "MemberVisibilityCanBePrivate")
+class Cache<K : Any, out V>(
+    private val load: (K) -> V,
+) {
+    @get:JvmName("errors")
+    val errors = mutableListOf<String>()
+
+    @Synchronized
+    fun find(key: K): V? {
+        try {
+            return load(key)
+        } catch (e: IOException) {
+            errors += e.toString()
+        } catch (e: IllegalStateException) {
+            throw IllegalArgumentException(e)
+        } finally {
+            if (errors.size > 1) {
+                errors.removeFirst()
+            }
+        }
+        return null
+    }
+}
+
+inline fun <reified T : Any> List<T>.second(
+    @Suppress("UNUSED_PARAMETER") ignored: String = "",
+): T = this[1]
+
+fun single(
+    @Suppress a: String,
+) = a
+
+fun plain(
+    @Suppress a: String,
+    b: String,
+) = a
+
+class Named(
+    @field:Transient
+    val first: String,
+    val second: String,
+)
+----
+====
+
+=== What is missing
+
+* Secondary constructors
+* Properties with accessors
+* Type parameters with several bounds
+* `lambda` outside of a block
+
+== TypeScript
+
+=== A first file
+
+[source,kotlin,indent=0]
+----
+                typeScriptFile("account/model/account.ts") {
+                    val tag = type_("Tag", "'new' | 'old'")
+                    interface_("Account") {
+                        property("id", "string")
+                        property("tags", "$tag[]", optional = true)
+                    }
+                },
+                typeScriptFile("account/account-service.ts") {
+                    val account = symbol("/account/model/account", "Account")
+                    class_("AccountService") {
+                        val accounts = field("accounts", "Map<string, $account>", value = "new Map()", modifiers = "private readonly")
+                        method("load", returns = account) {
+                            val id = parameter("id", "string")
+                            body {
+                                val found = const_("account", "this.$accounts.get($id)")
+                                if_("$found === undefined") { throw_("Error", "${literal("Not found: ")} + $id") }
+                                return_(found)
+                            }
+                        }
+                    }
+----
+
+[%collapsible]
+.account.ts
+====
+[source,typescript]
+----
+export type Tag = 'new' | 'old';
+
+export interface Account {
+    id: string;
+    tags?: Tag[];
+}
+----
+====
+
+[%collapsible]
+.account-service.ts, with some declarations that the example does not show
+====
+[source,typescript]
+----
+import { Account } from './model/account';
+
+export class AccountService {
+    private readonly accounts: Map<string, Account> = new Map();
+
+    load(id: string): Account {
+        const account = this.accounts.get(id);
+        if (account === undefined) {
+            throw new Error('Not found: ' + id);
+        }
+        return account;
+    }
+}
+
+export interface Listener {
+    changed(account: Account): void;
+}
+
+export const LIMIT: number = 2;
+
+export function describe(accounts: Account[]): string {
+    let count = 0;
+    outer: for (const account of accounts) {
+        for (const tag of account.tags ?? []) {
+            if (tag === 'old') {
+                continue outer;
+            }
+        }
+        count++;
+    }
+    if (count > LIMIT) {
+        return 'it\'s "many"';
+    } else {
+        return accounts
+                .filter((account) => {
+                    return account.tags !== undefined;
+                })
+                .map((account) => account.id)
+                .join();
+    }
+}
+----
+====
+
+=== Type parameters, `extends`, `async` and `try`
+
+[source,kotlin,indent=0]
+----
+                typeScriptFile("cache/cache.ts") {
+                    val source = interface_("Source") { method("load", returns = "Promise<${typeParameter("T")}>") { parameter("key", "string") } }
+                    val sized = interface_("Sized") { property("size", "number") }
+                    interface_("Clearable", extends = listOf(sized)) { method("clear") }
+                    val cacheError = class_("CacheError", extends = "Error") { }
+                    class_("Cache", extends = "Map<string, T>") {
+                        val t = typeParameter("T", extends = "object")
+                        val requested = field("requested", "string[]", value = "[]")
+                        constructor {
+                            parameter("source", "$source<$t>", modifiers = "private readonly")
+                            body { code("super();") }
+                        }
+                        method("find", returns = "Promise<$t>", modifiers = "async") {
+                            val key = parameter("key", "string")
+                            body {
+                                try_ {
+                                    val value = const_("value", "this.get($key) ?? (await this.source.load($key))")
+                                    code("this.set($key, $value);")
+                                    return_(value)
+                                }.catch_("error") { error ->
+                                    throw_(cacheError, "String($error)")
+                                }.finally_ { code("this.$requested.push($key);") }
+                            }
+                        }
+                    }
+----
+
+[%collapsible]
+.The generated file, with some declarations that the example does not show
+====
+[source,typescript]
+----
+export interface Source<T> {
+    load(key: string): Promise<T>;
+}
+
+export interface Sized {
+    size: number;
+}
+
+export interface Clearable extends Sized {
+    clear(): void;
+}
+
+export class CacheError extends Error {
+}
+
+export class Cache<T extends object> extends Map<string, T> {
+    private requested: string[] = [];
+
+    constructor(private readonly source: Source<T>) {
+        super();
+    }
+
+    async find(key: string): Promise<T> {
+        try {
+            const value = this.get(key) ?? (await this.source.load(key));
+            this.set(key, value);
+            return value;
+        } catch (error) {
+            throw new CacheError(String(error));
+        } finally {
+            this.requested.push(key);
+        }
+    }
+}
+
+export async function first<T>(items: Promise<T[]>): Promise<T | undefined> {
+    return (await items)[0];
+}
+----
+====
+
+=== What is missing
+
+* Decorators
+* Default exports
+* Type parameters of `type_`
+
+// Page: comparison.html
+= Comparison with other ways to generate code
+:url-velocity: https://velocity.apache.org
+:url-mustache: https://github.com/spullara/mustache.java
+:url-handlebars: https://github.com/jknack/handlebars.java
+:url-qute: https://quarkus.io/guides/qute
+:url-javapoet: https://github.com/palantir/javapoet
+:url-javaparser: https://javaparser.org
+:url-gizmo: https://github.com/quarkusio/gizmo
+
+There are many ways to generate Java source code. This page compares them on the same task, to help you choose, also when the best choice for you is not Genovify.
+
+Genovify is a Kotlin library to write generators which have the shape of the code they generate: a block of the generator for a block of Java, a variable for a variable. <<genovify,Its version of the task>> is at the end of the page.
+
+The generated class is the same for all. It uses three other classes, `Account`, `AccountService` and `NotFoundException`:
+
+[source,java]
+----
+public class AccountReader {
+
+    public Account load(AccountService accountService, String id) {
+        Account account = accountService.read(id);
+        if (account == null) {
+            throw new NotFoundException(id);
+        }
+        return account;
+    }
+}
+----
+
+In the examples, a name in upper case such as `ACCOUNT` or `NOT_FOUND` is a variable of the generator, which has the type of the generated code.
+
+== In short
+
+[cols="3,5"]
+|===
+|Your case |A good choice
+
+|A long text where a few names change |A template engine: {url-qute}[Qute], or {url-velocity}[Velocity] in strict mode
+|A few lines, once |A text of your language, without any library
+|A generator with loops and conditions, whose result is read and committed |**Genovify**
+|The same, and the generator must be in Java |{url-javapoet}[JavaPoet], with a formatter after it
+|Read or change existing source code |{url-javaparser}[JavaParser]
+|Bytecode, without source files |{url-gizmo}[Gizmo 2]
+|===
+
+== Four questions
+
+. **Is a variable of the generated code linked to a variable of the generator?** If yes, a typo does not compile, and _Rename_ and _Find usages_ work in the generator.
+. **When is a wrong name of a variable found?**
+. **Who writes the imports**, and what happens when two types have the same simple name?
+. **Who decides the layout?** A generated file which is read should not need a formatter.
+
+[cols="2,3,3,3,3"]
+|===
+|Approach |Linked variables |A wrong variable is found |Imports |Layout
+
+|Concatenation |by convention |when the generator is compiled, if the convention is followed |by hand |yours
+|Template engine |no |when it runs, or **not at all**: see below |by hand |yours
+|{url-javapoet}[JavaPoet] |partly: `$N`, by position |when the generator is compiled |managed, with the conflicts |imposed, without groups of imports
+|{url-javaparser}[JavaParser] |no, if the bodies are text |not by the generator |by hand, without the conflicts |imposed by its printer
+|{url-gizmo}[Gizmo 2] |yes, with their scope |when the generator is compiled |not needed |not needed
+|**Genovify** |yes, with their scope |when the generator is compiled |managed, with the conflicts |readable by default, some options
+|===
+
+None of them checks everything. In particular, Genovify does not check the name of a method, or anything else which is written as text: the generated code must be compiled.
+
+== Concatenation of texts
+
+[source,java]
+----
+out.append("        " + type + " " + account + " = " + service + ".read(" + id + ");\n");
+----
+
+No library, and total freedom. The generated code is hard to see between the quotes, and nothing prevents a name from being written directly in the text.
+
+A string template of Kotlin is easier to read: `"$service.read($id)"`. Genovify starts from there, and adds what a text does not have: declarations, scopes, imports, indentation.
+
+== Template engines
+
+{url-velocity}[Velocity], {url-mustache}[Mustache], {url-handlebars}[Handlebars], {url-qute}[Qute]. With Qute:
+
+----
+public {java.type(Account)} load({java.type(Service)} {service}, String {id}) {
+    {java.type(Account)} {account} = {service}.read({id});
+    if ({account} == null) {
+        throw new {java.type(NotFound)}({id});
+    }
+    return {account};
+}
+----
+
+The template looks like the result, and can be read without knowing the generator. This is the best choice for much fixed text and little logic.
+
+A template knows nothing about Java. The imports need a function that you write, here `java.type`. A condition inside a line is hard to read. And the engines are made for HTML pages,
+so some defaults are dangerous for source code:
+
+[cols="2,2,2,2,2"]
+|===
+| |{url-velocity}[Velocity 2.5] |{url-mustache}[Mustache.java 0.9.14] |{url-handlebars}[Handlebars.java 4.6.1] |{url-qute}[Qute 3.40]
+
+|A name which does not exist |written as it is; an error in strict mode |**writes nothing** |**writes nothing** |an error
+|`List<String>` |correct |`List\&lt;String\&gt;` |`List\&lt;String\&gt;` |correct
+|===
+
+Mustache and Handlebars need another escaping strategy. With Velocity, `$service.read($id)` calls the method on the object of the generator: write `${service}.read($id)`.
+
+== JavaPoet
+
+[source,java]
+----
+MethodSpec.methodBuilder("load")
+        .addModifiers(Modifier.PUBLIC)
+        .returns(ACCOUNT)
+        .addParameter(service)
+        .addParameter(id)
+        .addStatement("$T $N = $N.read($N)", ACCOUNT, account, service, id)
+        .beginControlFlow("if ($N == null)", account)
+        .addStatement("throw new $T($N)", NOT_FOUND, id)
+        .endControlFlow()
+        .addStatement("return $N", account)
+        .build()
+----
+
+{url-javapoet}[JavaPoet] is the closest to Genovify: the structure is code, the statements are text, the imports are managed. The differences:
+
+* The values are matched by position. `"$N.read($N)", id, service` gives `id.read(accountService)`, without an error.
+* A block is opened and closed by two calls. In Genovify it is a block of the generator, and its variables do not exist outside.
+* The layout is fixed, without groups of imports: a formatter is often needed after it.
+* It is a Java library, for generators in Java. Genovify needs Kotlin.
+
+https://github.com/square/javapoet[The project of Square] has had no release since 2020. {url-javapoet}[The fork of Palantir] is active.
+
+== JavaParser
+
+{url-javaparser}[JavaParser] reads Java code as a tree, changes it, and prints it. It can also build a file, with the bodies as text:
+
+[source,java]
+----
+cu.addClass("AccountReader")
+        .addMethod("load", Keyword.PUBLIC)
+        .setType("Account")
+        .setBody(StaticJavaParser.parseBlock("{ Account account = accountService.read(id); .. }"));
+----
+
+It knows all the syntax, and refuses a body which is not valid when the generator runs. It is the right tool to change existing code, which Genovify can not do.
+
+To write new files it is less comfortable: the printer chooses the layout, for example chained calls on one line, and the conflicts of imports are not handled.
+
+Both work together: the tests of Genovify use JavaParser to check that all the syntax can be generated.
+
+[#gizmo]
+== Gizmo
+
+{url-gizmo}[Gizmo 2] is the library of Quarkus to generate bytecode:
+
+[source,java]
+----
+mc.body(b0 -> {
+    LocalVar account = b0.localVar("account", b0.invokeInterface(READ, service, id));
+    b0.ifNull(account, b1 -> {
+        b1.throw_(b1.new_(ConstructorDesc.of(NOT_FOUND, STRING), id));
+    });
+    b0.return_(account);
+});
+----
+
+There is no source file to read, so it answers another need. But the way to write a generator is the model of Genovify: `localVar` declares a variable and returns it, a block is a lambda.
+
+The main difference is the expressions, which are text in Genovify. If you know Gizmo:
+
+[cols="1,2"]
+|===
+|Gizmo |Genovify
+
+|Statements, kinds of types |The same functions, or close to them
+|Expressions: `add`, `eq`, `invokeVirtual`, `new_`, `cast`, ... |text
+|`exprEquals`, `exprHashCode`, `exprToString`, arrays |`equalsAndHashCode`, `toStringOf` in `genovify-java-beans`
+|`autoClose`, `locked` |`tryWith`, `try_` with `finally_`
+|`withList`, `withMap`, `withString`, ... |text
+|`line`, `goto_`, memory fences, dynamic constants |specific to bytecode
+|===
+
+[#genovify]
+== Genovify
+
+[source,kotlin]
+----
+method("load", returns = ACCOUNT) {
+    val service = parameter("accountService", SERVICE)
+    val id = parameter("id", STRING)
+    body {
+        val account = localVar("account", ACCOUNT, "$service.read($id)")
+        if_("$account == null") {
+            throw_(NOT_FOUND, id)
+        }
+        return_(account)
+    }
+}
+----
+
+To try it, start with the xref:user-guide.adoc[user guide]. What it does not do well:
+
+* The generators must be written in Kotlin.
+* An expression is not checked when the generator runs, only when the generated code is compiled.
+* It writes files, and can not read or change existing ones.
+* It is young. JavaPoet and the template engines have been used for years.
+
+The reasons of these choices are in the xref:adr/index.adoc[decision records], in particular xref:adr/0003-text-instead-of-a-syntax-tree.adoc[ADR 3] and
+xref:adr/0006-structure-is-code-expressions-are-text.adoc[ADR 6].
