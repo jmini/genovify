@@ -1,0 +1,352 @@
+= Write Java code
+:guide: ../genovify-java/src/test/kotlin/fr/jmini/genovify/java/guide/UserGuideTest.kt
+:generated: ../genovify-java/src/fixture/java/fixture/guide
+:beans: ../genovify-java-beans/src
+
+With Genovify, a _generator_ is a Kotlin program which writes Java files. It describes them with functions such as `javaClass`, `method` or `if_`. Together they are the _Java DSL_.
+This page is its reference, one topic after the other. To write a first generator, start with the xref:user-guide.adoc[user guide].
+
+A complete example. The Java types that the generated code uses come first. The package `fixture` is the one of the tests of Genovify, use yours:
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=types]
+----
+
+A function describes the file:
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=first]
+----
+
+`accountReaderFile().writeTo(Path.of("src/main/java"))` writes it:
+
+[source,java]
+----
+include::{generated}/AccountReader.java[]
+----
+
+The other examples of this page use the same types. They are included from the tests of Genovify: the generators are run, and the generated files are compiled.
+For the function of one element of the syntax, see the table of the xref:java-coverage.adoc[Java coverage].
+
+== The rule
+
+* **The structure is code.** What declares a name or opens a block has a function: `method`, `localVar`, `if_`. The functions named after a Java keyword end with an underscore.
+* **The expressions are text.** A call, an operator or a field access is written as in Java: `"$service.read($id)"`.
+
+Three words are used on this page:
+
+_Block_:: What is between braces, in the generated code and in the generator: `if_("..") { }` opens a block.
+_Scope_:: The names which are visible at some place. A variable declared in a block is visible in this block and in the ones inside it.
+_Free text_:: Code given to the function `code(..)`, which is written as it is.
+
+[#types]
+== Types and imports
+
+A type is written with its qualified name. The generated file has the simple name and the import.
+A member type is written with its top level type: `java.util.Map.Entry` is `Map.Entry`, with the import of `java.util.Map`.
+
+* **Where a type is expected** (`returns`, the type of a variable, `throw_`, ...), give a `type(..)` or directly a text with
+qualified names: `"java.util.List<? extends com.foo.Bar>[]"`.
+* **In any other text**, use a `type(..)`: `"new $ACCOUNT($id)"`, or `"new ${type("java.util.ArrayList")}<>()"`.
+* `LIST.of(ACCOUNT)` adds type arguments, `ACCOUNT.array` is an array, `ACCOUNT.simpleName` is `Account`.
+* `ACCOUNT.member("Id")` is a type declared in another one, `Account.Id`. `LIST.of(ACCOUNT).arguments` gives the type arguments back, here `ACCOUNT`.
+* To build another name from a type, use `simpleName`: `"${ACCOUNT.simpleName}Id"` is `AccountId`. For another type, use a `type(..)`:
+`type("com.foo.AccountBuilder")` and not `"${ACCOUNT}Builder"`, which imports `Account`.
+* To compare a type, use `qualifiedName`.
+* `staticImport("java.util.stream.Collectors.toList")` imports a static method or field. If a variable or a method of the file has the same name,
+there is no import and it is written `Collectors.toList`.
+
+WARNING: Do not transform a text which contains a type, for example with `uppercase()`, `take(..)` or `length`: until the file is
+rendered, it does not contain the final name. A type which was cut is an error, the other cases are not detected.
+
+WARNING: A qualified name in a free text stays as it is: `code("java.util.List x;")` has no import. It is correct Java, but not pretty.
+A simple name in a free text (`code("List x;")`) has no import either, and does not compile. Nothing detects it when generating:
+compile the generated files in your tests.
+
+Two types with the same simple name: the first one is imported, the other one is written with its qualified name. The types of the
+same package and of `java.lang` have priority, since free text can use them without import. So do the types declared in the file.
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=conflicts]
+----
+
+[source,java]
+----
+include::{generated}/Conflicts.java[]
+----
+
+If the file uses a simple name that the generator does not know, for example a type inherited from a super class, reserve it:
+`javaFile("com.foo", "A") { reserve("Entry"); class_("A") { .. } }`.
+
+== Classes, enums, records, interfaces
+
+The order of `typeParameter`, `extends_`, `implements_`, `annotation` and `javadoc` does not matter. The members are in the order of the calls.
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=class]
+----
+
+[source,java]
+----
+include::{generated}/Box.java[]
+----
+
+A method without `body` must be `abstract` or `native`, or be in an interface.
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=enum]
+----
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=record]
+----
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=interface]
+----
+
+The modifiers are constants: `PUBLIC + STATIC + FINAL`, or `PACKAGE_PRIVATE` for none. They replace the default ones: `public` for a type,
+a method and a constructor, `public static` for a class in another type, `private` for a field. There is none in an interface, for a type in a block, and for the constructor of an enum. A parameter or a variable has `final = true`.
+
+Several types in one file: `javaFile(packageName, name) { class_("A") { } class_("B", modifiers = PACKAGE_PRIVATE) { } }`. +
+Other files: `javaAnnotationType`, `javaPackageInfo`, `javaModuleInfo`.
+
+== Javadoc
+
+The text given to `javadoc` is HTML. For a plain text, such as a description read from a schema, use `javadocText`: it escapes what Javadoc would read as HTML or as a tag.
+Add your own tags after it:
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=javadoc]
+----
+
+[source,java]
+----
+include::{generated}/AccountFinder.java[]
+----
+
+== Annotations
+
+The values are text, a list of texts, or a nested annotation.
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=annotations]
+----
+
+[source,java]
+----
+include::{generated}/Annotations.java[]
+----
+
+A parameter, a local variable or a field takes its annotations in a block: `parameter("id", STRING) { annotation("com.foo.Id") }`.
+
+An annotation of the type itself, such as the `@Nullable` of JSpecify, is written in the type, before the qualified name:
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=type-annotations]
+----
+
+The generated file has it where Java expects it: `Map.@Nullable Entry`, or `java.awt.@Nullable List` when the type is not imported.
+With `annotation(..)` it is written before the whole type. Java refuses this if the annotation is only allowed on a type (`TYPE_USE`) and
+the type is written with a dot.
+
+== Statements
+
+.if, with a loop in the generator
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=if]
+----
+
+.instanceof with a variable
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=instanceof]
+----
+
+.Loops and labels
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=loops]
+----
+
+.try
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=try]
+----
+
+.switch
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=switch]
+----
+
+[%collapsible]
+.The generated code
+====
+[source,java]
+----
+include::{generated}/Statements.java[]
+----
+====
+
+See xref:java-coverage.adoc[Java coverage] for the others.
+
+A name declared twice is an error. If the other names around a variable come from your input, for example the parameters of a method, use `uniqueName`:
+`localVar(uniqueName("result"), ..)` declares `result`, or `result2` if this name is already used. There is an example in <<reusable-parts>>.
+
+== Expressions
+
+WARNING: A parameter hides a field with the same name, as in Java. `"$count"` is the text `count` for both: write `"this.$count"` for the field.
+
+An expression is a text. The functions of this section are for those which declare a name or open a block. They return a text, to be used in another one.
+
+.Lambdas: `lambda` with statements, `lambdaOf` with an expression
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=lambda]
+----
+
+.Anonymous class
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=anonymous]
+----
+
+.Literals: escapes, suffixes and text blocks
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=literals]
+----
+
+.Long expressions: `argumentLines` writes one argument per line, `chain` one call per line
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=lines]
+----
+
+.Free text: when it starts with a new line, its common indentation is removed
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=free-text]
+----
+
+[%collapsible]
+.The generated code
+====
+[source,java]
+----
+include::{generated}/Expressions.java[]
+----
+====
+
+WARNING: In a raw string (`"""`), a value on several lines breaks the common indentation. Build such a text by concatenation, or with `chain`.
+
+[#reusable-parts]
+== Reusable parts
+
+A part of the generated code which is often the same becomes an https://kotlinlang.org/docs/extensions.html[extension function] of the generator: a _reusable part_.
+
+With a https://kotlinlang.org/docs/context-parameters.html[context parameter], it can be called on a variable. The block is the one
+where the function is called.
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=macro]
+----
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=macro-usage]
+----
+
+An extension of `JavaBlock` can take a part of the generated code as a parameter. `uniqueName` gives a name which is free where the function is called.
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=macro-block]
+----
+
+An extension of `ClassCreator` adds members.
+
+[source,kotlin,indent=0]
+----
+include::{guide}[tag=macro-class]
+----
+
+[%collapsible]
+.The generated code
+====
+[source,java]
+----
+include::{generated}/Macros.java[]
+----
+====
+
+== Beans
+
+`genovify-java-beans` is made of such functions. A whole class:
+
+[source,kotlin,indent=0]
+----
+include::{beans}/test/kotlin/fr/jmini/genovify/java/beans/JavaBeanTest.kt[tag=beans]
+----
+
+`javaBean(person)` generates the fields, getters, setters, `equals`, `hashCode` and `toString`:
+
+[%collapsible]
+.Person.java
+====
+[source,java]
+----
+include::{beans}/fixture/java/fixture/beans/Person.java[]
+----
+====
+
+Or some members only:
+
+[source,kotlin,indent=0]
+----
+include::{beans}/test/kotlin/fr/jmini/genovify/java/beans/JavaBeanTest.kt[tag=members]
+----
+
+== What the generator detects
+
+These mistakes fail when the generator runs, with a message:
+
+* a name declared twice in the same scope, or in a scope around it. Fields are an exception: a parameter or a local variable can have the name of a field
+* a name which is not valid in Java
+* a statement added to an outer block while a nested block is open
+* code added between `if_` and `else_`, `try_` without `catch_` or `finally_`
+* a method without body which is not abstract, or the opposite
+* a text with a type, cut before the file is rendered
+
+These ones are only found when the generated code is compiled:
+
+* a type written in a text without `type(..)`
+* the name of a method, or anything else in a text
+
+== Options
+
+`JavaOptions` has the style of the file. Each function which creates a file has a parameter `options`: the example with two types of the same name, in <<types>>, uses it.
+
+[cols="2,2,4"]
+|===
+|Option |Default |Effect
+
+|`finalVariables` |`false` |The parameters and the local variables are `final`. Each one can change it with `final = ..`
+|`importGroups` |`java.`, `javax.`, `org.`, `com.` |The groups of imports, separated by an empty line. The other imports come last
+|`staticImportsFirst` |`true` |The static imports are before the others, or after them
+|`fileComment` |none |A comment at the start of the file, such as a license
+|===

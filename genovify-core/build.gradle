@@ -1,0 +1,6 @@
+plugins {
+    id 'buildlogic.dokka-conventions'
+    id 'fr.jmini.gradle.published-conventions'
+}
+
+description = 'Language independent building blocks of the Genovify source code generators'

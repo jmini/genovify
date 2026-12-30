@@ -1,0 +1,10 @@
+plugins {
+    id 'buildlogic.dokka-conventions'
+    id 'fr.jmini.gradle.published-conventions'
+}
+
+description = 'Compares generated files with the files of a source folder, and updates them'
+
+dependencies {
+    api project(':genovify-core')
+}

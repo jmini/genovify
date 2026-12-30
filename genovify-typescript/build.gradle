@@ -1,0 +1,30 @@
+plugins {
+    id 'buildlogic.dokka-conventions'
+    id 'buildlogic.fixture-conventions'
+}
+
+description = 'Proof of concept: Kotlin DSL to generate TypeScript source code'
+
+// 'fixtureTest' runs the TypeScript compiler with Javet, V8 for the JVM: nothing to install, but a native library for each platform
+def javetPlatform = {
+    def name = System.getProperty('os.name').toLowerCase()
+    def os = name.contains('mac') ? 'macos' : name.contains('windows') ? 'windows' : 'linux'
+    def arch = System.getProperty('os.arch') in ['aarch64', 'arm64'] ? 'arm64' : 'x86_64'
+    return "$os-$arch"
+}()
+
+dependencies {
+    api project(':genovify-core')
+
+    testImplementation project(':genovify-testing')
+
+    fixtureTestImplementation libs.javet
+    fixtureTestRuntimeOnly "com.caoccao.javet:javet-v8-$javetPlatform:${libs.versions.javet.get()}"
+    fixtureTestRuntimeOnly libs.typescript
+}
+
+tasks.named('fixtureTest') {
+    // Not compiled by a source set, but read by the test
+    inputs.dir('src/fixture').withPathSensitivity(PathSensitivity.RELATIVE)
+    mustRunAfter tasks.named('test')
+}

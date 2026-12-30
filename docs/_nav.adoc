@@ -1,0 +1,13 @@
+* xref:user-guide.adoc[User guide]
+* Reference
+** xref:java-dsl.adoc[Write Java code]
+** xref:integration.adoc[Generate in your build]
+** xref:java-coverage.adoc[Java coverage]
+** xref:other-languages.adoc[Kotlin and TypeScript]
+** https://{gh-repo-owner}.github.io/{gh-repo-name}/api/index.html[API documentation]
+* xref:comparison.adoc[Comparison]
+* Project
+** xref:architecture.adoc[Architecture]
+** xref:adr/index.adoc[Decision records]
+** xref:build.adoc[Build and release]
+** https://github.com/{gh-repo-owner}/{gh-repo-name}[GitHub]

@@ -1,0 +1,63 @@
+// The generated files used as expected results by the tests are in src/fixture.
+//
+//  - test         runs the generators and compares, without a dependency on src/fixture: a broken generated file never blocks its generator
+//  - fixtureTest  compiles src/fixture (a missing import is an error) and runs the generated code
+//  - spotlessCheck  the formatters change nothing in src/fixture. If it fails, change the generator or the settings of the formatter:
+//                   after 'spotlessApply', 'test' would fail
+plugins {
+    id 'fr.jmini.gradle.kotlin-conventions'
+}
+
+def libs = versionCatalogs.named('libs')
+
+sourceSets {
+    fixture
+    fixtureTest {
+        compileClasspath += fixture.output + test.output
+        runtimeClasspath += fixture.output + test.output
+    }
+}
+
+configurations {
+    fixtureTestImplementation.extendsFrom testImplementation
+    fixtureTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+tasks.named('test') {
+    // Read by the tests: without this, a manual change of a generated file would not run them again
+    inputs.dir('src/fixture').withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+def fixtureTest = tasks.register('fixtureTest', Test) {
+    description = 'Compiles and runs the generated files.'
+    group = 'verification'
+    testClassesDirs = sourceSets.fixtureTest.output.classesDirs
+    classpath = sourceSets.fixtureTest.runtimeClasspath
+    useJUnitPlatform()
+    jvmArgs '-ea'
+}
+
+['compileFixtureJava', 'compileFixtureKotlin'].each { name ->
+    tasks.named(name) {
+        mustRunAfter tasks.named('test')
+    }
+}
+
+tasks.named('check') {
+    dependsOn fixtureTest
+}
+
+spotless {
+    java {
+        target 'src/fixture/java/**/*.java'
+        // Same groups as the default of JavaOptions
+        importOrder 'java', 'javax', 'org', 'com', ''
+        eclipse(libs.findVersion('eclipse-formatter').get().requiredVersion).configFile(isolated.rootProject.projectDirectory.file('.settings/org.eclipse.jdt.core.prefs').asFile)
+    }
+}
+
+['spotlessJava', 'spotlessKotlin'].each { name ->
+    tasks.named(name) {
+        mustRunAfter tasks.named('test')
+    }
+}

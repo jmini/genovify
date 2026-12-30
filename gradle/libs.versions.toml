@@ -1,0 +1,30 @@
+[versions]
+asciidoctorj = "3.1.0"
+asciidoctorDiagram = "3.2.1"
+eclipse-formatter = "4.35"
+java-release = "17"
+java-toolchain = "21"
+javaparser = "3.29.0"
+javet = "6.0.5"
+junit = "5.14.4"
+junit-platform = "1.14.4"
+ktlint = "1.8.0"
+
+[libraries]
+asciidoctorj-git-link = { module = "fr.jmini.asciidoctorj:git-link", version = "3.3.0" }
+asciidoctorj-site-backend = { module = "fr.jmini.asciidoctorj:site-backend", version = "1.0.0" }
+asciidoctorj-diagram-plantuml = { module = "org.asciidoctor:asciidoctorj-diagram-plantuml", version = "1.2026.2" }
+assertj-core = { module = "org.assertj:assertj-core", version = "3.27.3" }
+javaparser-core = { module = "com.github.javaparser:javaparser-core", version.ref = "javaparser" }
+javet = { module = "com.caoccao.javet:javet", version.ref = "javet" }
+typescript = { module = "org.webjars.npm:typescript", version = "6.0.3" }
+
+junit-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit" }
+junit-params = { module = "org.junit.jupiter:junit-jupiter-params", version.ref = "junit" }
+junit-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform" }
+
+# Plugins used in 'build-logic'
+dokka-gradle-plugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version = "2.3.1" }
+# The version is also in 'settings.gradle'
+gradle-conventions = { module = "fr.jmini.gradle:gradle-conventions", version = "1.0.0" }

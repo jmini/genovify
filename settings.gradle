@@ -1,0 +1,27 @@
+pluginManagement {
+    includeBuild('build-logic')
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    // Loads the jar with all the plugins 'fr.jmini.gradle.*', no version is needed in the 'build.gradle' files
+    id 'fr.jmini.gradle.java-conventions' version '1.0.0' apply false
+    // Downloads the JDK of the toolchain if it is not installed
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'genovify'
+
+include(':genovify-core')
+include(':genovify-java')
+include(':genovify-java-beans')
+include(':genovify-kotlin')
+include(':genovify-typescript')
+include(':genovify-testing')
+
+// The example of the user guide, a separate build as the one of a user. Here it uses the modules of this build
+includeBuild('.') // the example uses the modules of this build, not the published ones
+includeBuild('examples/currencies')

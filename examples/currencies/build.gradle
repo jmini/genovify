@@ -1,0 +1,44 @@
+plugins {
+    id 'java'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.21'
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    generator // your generator, it is not in the program
+}
+
+dependencies {
+    generatorImplementation 'fr.jmini.genovify:genovify-java:1.0.0'
+}
+
+tasks.register('generate', JavaExec) {
+    classpath = sourceSets.generator.runtimeClasspath
+    mainClass = 'example.GenerateCurrencyKt'
+}
+
+compileJava {
+    mustRunAfter 'generate' // for './gradlew generate run'
+}
+
+tasks.register('run', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'example.Main'
+}
+
+// tag::test[]
+dependencies {
+    testImplementation sourceSets.generator.runtimeClasspath // <1>
+    testImplementation 'fr.jmini.genovify:genovify-testing:1.0.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.14.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    inputs.files('currencies.csv', 'src/main/java') // <2>
+}
+// end::test[]

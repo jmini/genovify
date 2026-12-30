@@ -1,0 +1,125 @@
+= Generate in your build
+:example: ../examples/currencies
+
+A _generator_ written with Genovify is a Kotlin program, and the Java files that it writes are committed with the sources of the project. This page is about the build of such a project: how to delete the old files,
+to check that the generated files are up to date, to use a formatter, and to run a generator without Gradle. If you have no generator yet, the xref:user-guide.adoc[user guide] creates one, with a Gradle task to run it.
+
+The examples continue the project of this guide: its generator is in the source set `generator`, and the function `currencyFile(rows)` returns the generated file `Currency.java`.
+
+== Requirements
+
+Kotlin 2.4 or newer for the generators, and Java 17 or newer to run them. The generated code can be for an older version of Java.
+
+[#folders]
+== Delete the old files
+
+`writeTo` writes one file. When the names of the files depend on the data, a file of the previous run can remain. For folders with only generated files, give all the files to `GeneratedFolders`:
+
+[source,kotlin]
+----
+val files = listOf(currencyFile(rows)) // <1>
+val changes = GeneratedFolders(Path.of("src/main/java"), setOf("com/example/model")).write(files) // <2>
+println(changes) // <3>
+----
+<1> All the generated files: what `javaClass`, `javaEnum`, ... return. The generated types must be in the package `com.example.model`
+<2> The source folder, and the folders with only generated files. The class is in the package `fr.jmini.genovify.core`
+<3> For example `12 files generated, 2 written, 1 deleted`
+
+WARNING: It **deletes** the other files of these folders. Do not use it for a folder which has files written by hand.
+
+In a <<test,test>>, `assertFolderUpToDate` does the same. Both delete only files with the same extension as a generated file, but not in the same folders:
+
+[cols="2,3,3"]
+|===
+| |`GeneratedFolders.write` |`GeneratedFiles.assertFolderUpToDate`
+
+|Module |`genovify-core`, comes with `genovify-java` |`genovify-testing`
+|You give |Each folder. All the generated files are directly in one of them |One folder. The generated files are in it or in its sub folders
+|Deletes in |Each of these folders, not in their sub folders |This folder, and each sub folder which has a generated file
+|===
+
+So `assertFolderUpToDate` keeps the old files of a sub folder in which nothing is generated any more: delete them by hand.
+
+[#test]
+== Check the generated files in a test
+
+When a Gradle task runs the generator, somebody can change the generator and forget to run it, or edit a generated file by hand. A test finds both.
+
+Add this to the `build.gradle` of the user guide:
+
+[source,groovy]
+----
+include::{example}/build.gradle[tag=test]
+----
+<1> The test calls the generator
+<2> The test reads these files: Gradle runs it again when they change
+
+And create `src/test/kotlin/example/GenerateCurrencyTest.kt`:
+
+[source,kotlin]
+----
+include::{example}/src/test/kotlin/example/GenerateCurrencyTest.kt[]
+----
+
+Run it with `./gradlew test`:
+
+* If the file is up to date, the test passes.
+* If not, the test **updates the file, then fails**. Review the change with git, and run it again: it passes.
+
+So the test can replace the task `generate`. In the continuous integration, a failure means that a generated file was not committed.
+
+For folders with only generated files, `assertFolderUpToDate` also deletes the files of a previous run: see <<folders>>.
+
+TIP: Gradle compiles the program before it runs this test. If a mistake in the generator writes a file which does not compile, the test can not repair it: run `./gradlew generate`, which does not need the program.
+This is why the generator is in its own source set.
+
+[#formatter]
+== With a formatter
+
+If the project formats its sources, the formatter must not change the generated files: the test which compares them would fail.
+Genovify has settings of the Eclipse formatter which change nothing in a generated file: copy https://github.com/{gh-repo-owner}/{gh-repo-name}/blob/main/.settings/org.eclipse.jdt.core.prefs[`.settings/org.eclipse.jdt.core.prefs`] from its repository. With the Gradle plugin of https://github.com/diffplug/spotless[Spotless]:
+
+[source,groovy]
+----
+spotless {
+    java {
+        importOrder 'java', 'javax', 'org', 'com', '' // <1>
+        eclipse('4.35').configFile('.settings/org.eclipse.jdt.core.prefs')
+    }
+}
+----
+<1> The default of `importGroups` in `JavaOptions`
+
+These settings matter the most. The others are the layout of the generator, for example no indentation of `case`:
+
+[cols="3,2"]
+|===
+|Setting |Reason
+
+|`compiler.source`, `compiler.compliance`, `compiler.codegen.targetPlatform`: the Java version of the generated code |With `1.8`, records and sealed types are damaged
+|`formatter.lineSplit=9999`, `formatter.comment.line_length=9999`, `formatter.join_wrapped_lines=false` |The generator chooses where a line ends
+|`formatter.alignment_for_selector_in_method_invocation=16` |Chained calls stay as they are written, on one line or several
+|`formatter.alignment_for_enum_constants=49` |One constant per line
+|`formatter.comment.insert_new_line_for_parameter=do not insert`, `formatter.comment.indent_parameter_description=false` |The Javadoc stays as it is written
+|===
+
+With other settings, exclude the folder of the generated files with `targetExclude`.
+
+The Kotlin files generated by the xref:other-languages.adoc[proof of concept for Kotlin] match the standard rules of ktlint.
+
+[#jbang]
+== Without Gradle
+
+https://www.jbang.dev[JBang] runs a Kotlin file as a script. This is useful if your project has another build tool. Add these lines at the start of `GenerateCurrency.kt`, the rest of the file does not change:
+
+[source,kotlin]
+----
+include::{example}/src/generator/kotlin/example/GenerateCurrency.kt[tag=jbang]
+----
+
+Run it in the folder of `currencies.csv`:
+
+[source,shell]
+----
+jbang src/generator/kotlin/example/GenerateCurrency.kt
+----

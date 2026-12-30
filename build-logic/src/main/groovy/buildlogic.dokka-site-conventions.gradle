@@ -1,0 +1,21 @@
+// The root project: the API documentation of all the modules, in the folder 'api' of the site
+plugins {
+    id 'fr.jmini.gradle.docs-conventions'
+    id 'org.jetbrains.dokka'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    subprojects.each { dokka it }
+}
+
+gitPublish {
+    contents {
+        from(tasks.named('dokkaGeneratePublicationHtml')) {
+            into 'api'
+        }
+    }
+}

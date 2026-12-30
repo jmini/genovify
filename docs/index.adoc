@@ -1,0 +1,84 @@
+:github-readme: ../README.adoc
+
+include::{github-readme}[tags=vardef]
+
+:projectpage: https://github.com/{gh-repo-owner}/{gh-repo-name}
+
+include::{github-readme}[tags=header]
+
+include::{github-readme}[tags=description]
+
+== How it works
+
+[plantuml,overview,svg]
+....
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam ArrowColor #555555
+skinparam rectangle {
+  BorderColor #555555
+  BackgroundColor<<module>> #D6E6F7
+  BackgroundColor<<generated>> #DCEFD8
+  BackgroundColor<<manual>> #FFF3C4
+}
+hide stereotype
+
+rectangle "**Your data**\na table, a schema, an API description" <<manual>> as data
+rectangle "**Your generator**\nwritten in Kotlin with Genovify" <<manual>> as generator
+rectangle "**Java source files**\nin your project" <<generated>> as files
+rectangle "**Your program**" <<manual>> as program
+
+data --> generator : is read by
+generator --> files : writes
+files --> program : are compiled with
+....
+
+Yellow: yours. Green: generated.
+
+Genovify is the library of your generator. It does not read your data: this is ordinary Kotlin code, which you write as you want.
+It runs during the development, your program does not need it.
+
+Is it for you? Yes if the generated code depends on data, with loops and conditions, and if people read the result.
+For a long text where only a few names change, a template engine is simpler: see the xref:comparison.adoc[comparison].
+
+== Setup
+
+include::{github-readme}[tags=setup]
+
+The xref:user-guide.adoc[user guide] has the complete project, with the task which runs the generator.
+
+== Documentation
+
+Start here:
+
+* xref:user-guide.adoc[User guide]: a first generator, from an empty project to the generated class
+
+To decide if it is for you:
+
+* xref:comparison.adoc[Comparison with other ways to generate code]: templates, JavaPoet, JavaParser, Gizmo
+
+Then, when you need it:
+
+* xref:java-dsl.adoc[Write Java code]: types, declarations, statements, expressions, reusable parts
+* xref:integration.adoc[Generate in your build]: delete the old files, check that the generated files are up to date, use a formatter, run with JBang
+* xref:java-coverage.adoc[Java coverage]: each element of the Java syntax and how to generate it
+* xref:other-languages.adoc[Kotlin and TypeScript]: proofs of concept for these languages
+* link:{homepage}api/index.html[API documentation]: all the functions
+
+To work on this project:
+
+* xref:architecture.adoc[Architecture]: the modules, and how a file is rendered
+* xref:adr/index.adoc[Architecture decision records]: why it is built this way
+* xref:build.adoc[Build and release]
+
+== Links
+
+* link:{projectpage}[GitHub project]
+* link:{issues}[Issue tracker]
+
+TIP: Do you want to improve this page? Please git-link:self[edit it on GitHub, edit].
+
+include::{github-readme}[tags=contact-section]
+
+include::{github-readme}[tags=license-section]

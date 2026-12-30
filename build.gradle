@@ -1,0 +1,21 @@
+plugins {
+    id 'fr.jmini.gradle.docs-conventions'
+    id 'buildlogic.dokka-site-conventions'
+    id 'fr.jmini.gradle.release-conventions'
+}
+
+wrapper {
+    gradleVersion = '9.8.2'
+}
+
+asciidoctor {
+    // The examples are included from the tests and from the project of the user guide
+    inputs.files(fileTree('.') { include 'genovify-*/src/test/**', 'genovify-*/src/fixture/**', 'examples/*/src/**', 'examples/*/*.*', 'README.adoc' })
+    attributes 'site-title': 'Genovify', 'llms-full-pages': '!Project',
+        'fold': 'tags' // the imports are visible: a reader who copies by hand needs them
+}
+
+// The example of the user guide: checks its generated file, compiles it, and runs the program. Not 'generate': it would repair the file before the test
+tasks.named('check') {
+    dependsOn gradle.includedBuild('currencies').task(':test'), gradle.includedBuild('currencies').task(':run')
+}

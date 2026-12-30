@@ -1,0 +1,29 @@
+= 10. The layout is fixed, without a formatter
+
+*Status:* accepted +
+*Date:* 2026-12-27
+
+== Context
+
+The _DSL_ is the functions of Genovify, such as `method` or `if_`. The _layout_ is the indentation, the empty lines and the line breaks of the generated files. A _formatter_ is a tool which changes the layout of existing files, such as the one of Eclipse.
+
+The generated files are committed and read. They must be stable, and look as if they were written by hand. A formatter is a dependency with its own versions, and changes files when it is updated.
+
+== Decision
+
+The DSL writes the final layout: four spaces, an empty line between the members, always braces, an empty body on two lines. Lines are never wrapped: the generator chooses, with `chain`, `arrayLines` or a line break in a text.
+
+The generator and the settings of the formatter match: a formatter changes nothing in a generated file. Both sides can be changed for this.
+The build checks it with Spotless on the generated files of the tests:
+
+* Java: the Eclipse formatter, with the settings of `.settings/org.eclipse.jdt.core.prefs`. The `case` of a `switch` are not indented, the values of an array and the lines of a text block have eight spaces.
+* Kotlin: ktlint with its standard rules. If a case of a `when` has several lines, all of them are blocks, with an empty line between them.
+
+`JavaOptions` only has what depends on the conventions of a project: `final` variables, order of the imports, comment at the start of the file.
+
+== Consequences
+
+* The result does not depend on a version of a formatter: the formatter only checks, in the build of this project.
+* A long list of parameters stays on one line.
+* A project can format its sources and its generated files with the same settings, see xref:../integration.adoc#formatter[Generate in your build].
+* A change of the layout is made in the generator and in the settings, in the same commit.

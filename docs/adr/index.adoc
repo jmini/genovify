@@ -1,0 +1,23 @@
+= Architecture decision records
+
+Genovify is a Kotlin library to write _generators_: programs which write Java source files. An _architecture decision record_ (ADR) explains one decision about its design, and the reasons. They are for the contributors, and for who wants to know why it works this way.
+To use Genovify, read the xref:../user-guide.adoc[user guide].
+
+One file per decision, in the format described in xref:0001-record-architecture-decisions.adoc[ADR 1].
+
+[cols="1,8,2"]
+|===
+|# |Decision |Status
+
+|xref:0001-record-architecture-decisions.adoc[1] |Record architecture decisions |accepted
+|xref:0002-semantic-versioning.adoc[2] |Semantic versioning |accepted
+|xref:0003-text-instead-of-a-syntax-tree.adoc[3] |Write text with a small DSL, instead of building a syntax tree |accepted
+|xref:0004-generators-in-kotlin.adoc[4] |Write the DSL and the generators in Kotlin |accepted
+|xref:0005-generated-variable-is-a-variable-of-the-generator.adoc[5] |A variable of the generated code is a variable of the generator |accepted
+|xref:0006-structure-is-code-expressions-are-text.adoc[6] |The structure is code, the expressions are text |accepted
+|xref:0007-types-are-references.adoc[7] |Types are references, resolved when the file is rendered |accepted
+|xref:0008-a-core-and-a-module-per-language.adoc[8] |A core, and a module for each generated language |accepted
+|xref:0009-conveniences-are-extensions.adoc[9] |The conveniences are extension functions, outside of the Java module |accepted
+|xref:0010-fixed-layout.adoc[10] |The layout is fixed, without a formatter |accepted
+|xref:0011-generated-files-are-compiled-and-run.adoc[11] |The generated files are compiled and run by the tests |accepted
+|===

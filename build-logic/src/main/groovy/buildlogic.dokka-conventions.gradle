@@ -1,0 +1,29 @@
+// A module with a public API in Kotlin: explicit, and documented by Dokka
+plugins {
+    id 'fr.jmini.gradle.kotlin-conventions'
+    id 'org.jetbrains.dokka'
+}
+
+kotlin {
+    explicitApi()
+}
+
+dokka {
+    dokkaPublications.html {
+        failOnWarning = true
+    }
+    dokkaSourceSets.configureEach {
+        // Not the fixtures
+        suppress = name != 'main'
+        sourceLink {
+            localDirectory = file('src/main/kotlin')
+            remoteUrl = uri("https://github.com/${githubRepositoryOwner}/${githubRepositoryName}/blob/${version.endsWith('SNAPSHOT') ? 'main' : version}/${project.name}/src/main/kotlin")
+            remoteLineSuffix = '#L'
+        }
+    }
+}
+
+// Only the published modules have it
+tasks.named { it == 'javadocJar' }.configureEach {
+    from tasks.named('dokkaGeneratePublicationHtml')
+}

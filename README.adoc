@@ -1,0 +1,118 @@
+//tag::vardef[]
+:gh-repo-owner: jmini
+:gh-repo-name: genovify
+:project-name: Genovify
+:git-branch: main
+:license: http://www.apache.org/licenses/LICENSE-2.0
+:license-name: Apache 2.0 License
+
+:git-repository: {gh-repo-owner}/{gh-repo-name}
+:homepage: https://{gh-repo-owner}.github.io/{gh-repo-name}/
+:issues: https://github.com/{git-repository}/issues
+//end::vardef[]
+
+//tag::header[]
+= {project-name}
+
+Write source code generators which look like the code they generate.
+//end::header[]
+
+//tag::description[]
+A generator which writes source code with texts is hard to read, and its mistakes are only found in the generated code. Genovify is a Kotlin library to write generators of Java code
+which have the shape of the code they generate. Here `ACCOUNT`, `SERVICE`, `NOT_FOUND` and `STRING` are the Java types that the generated code uses, for example `val ACCOUNT = type("com.example.Account")`:
+
+[source,kotlin]
+----
+javaClass("com.example", "AccountReader") {
+    method("load", returns = ACCOUNT) {
+        val service = parameter("accountService", SERVICE)
+        val id = parameter("id", STRING)
+        body {
+            val account = localVar("account", ACCOUNT, "$service.read($id)")
+            if_("$account == null") {
+                throw_(NOT_FOUND, id)
+            }
+            return_(account)
+        }
+    }
+}
+----
+
+It generates this class:
+
+[source,java]
+----
+public class AccountReader {
+
+    public Account load(AccountService accountService, String id) {
+        Account account = accountService.read(id);
+        if (account == null) {
+            throw new NotFoundException(id);
+        }
+        return account;
+    }
+}
+----
+
+* A variable of the generated code is a variable of the generator: a typo does not compile, _Find usages_ and _Rename_ work.
+* The structure is code, the expressions are text: `"$service.read($id)"`.
+* The functions such as `method` or `if_` are the _Java DSL_ of Genovify.
+* The imports and the layout are handled: the result needs neither a formatter nor an _Organize imports_.
+
+//end::description[]
+
+== Setup
+
+//tag::setup[]
+The generators have their own source set in your Gradle build. Your program needs neither Genovify nor Kotlin to run:
+
+[source,groovy]
+----
+plugins {
+    id 'java'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.21'
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    generator // your generator, it is not in the program
+}
+
+dependencies {
+    generatorImplementation 'fr.jmini.genovify:genovify-java:1.0.0'
+}
+----
+//end::setup[]
+
+The link:docs/user-guide.adoc[user guide] has the complete project, with the task which runs the generator.
+
+== Modules
+
+[cols="1,3"]
+|===
+|Module |Content
+
+|`genovify-java` |The Java DSL
+|`genovify-java-beans` |Beans from a list of properties, and their usual methods
+|`genovify-testing` |Compares the generated files with a source folder, and updates them
+|`genovify-core` |What does not depend on the generated language
+|`genovify-kotlin`, `genovify-typescript` |Proofs of concept, to generate these languages the same way. Not published
+|===
+
+Read more in the link:docs/index.adoc[documentation], published on the link:{homepage}[project home page].
+
+//tag::contact-section[]
+== Get in touch
+
+Use the link:{issues}[{project-name} issue tracker] on GitHub.
+
+//end::contact-section[]
+
+//tag::license-section[]
+== License
+
+link:{license}[{license-name}]
+//end::license-section[]

@@ -1,0 +1,134 @@
+= User guide
+:example: ../examples/currencies
+
+Genovify is a Kotlin library to write _generators_: programs which write Java source files. You need one when the code depends on data, for example the classes of an API from its description.
+In this guide you write a small generator, which makes an enum of currencies from a table. You run it with Gradle, and use the class that it generates.
+
+You do not need to know much of https://kotlinlang.org[Kotlin], the examples have all that is needed. To know if Genovify is the right choice, see the xref:comparison.adoc[comparison with other ways to generate code].
+
+== Before you start
+
+You need:
+
+* Java 17 or later, for example from https://adoptium.net[Adoptium]. `java -version` shows the version.
+* https://gradle.org/install/[Gradle], to create the project. It then uses its own copy, the Gradle wrapper.
+
+At the end, the project has these files. It is also in the repository of Genovify, in the folder https://github.com/{gh-repo-owner}/{gh-repo-name}/tree/main/examples/currencies[`examples/currencies`], without the wrapper and with the additions of xref:integration.adoc[Generate in your build]:
+
+----
+currencies
+├── build.gradle
+├── currencies.csv                              the data
+├── gradle/wrapper                              the Gradle wrapper
+├── gradlew, gradlew.bat                        the Gradle wrapper
+├── settings.gradle
+└── src
+    ├── generator/kotlin/example
+    │   └── GenerateCurrency.kt                 your generator
+    └── main/java/example
+        ├── Currency.java                       generated
+        └── Main.java                           your program
+----
+
+== Create the project
+
+Create an empty folder `currencies`. All the files are created in it, and all the commands are run in it.
+
+Create `currencies.csv`:
+
+----
+include::{example}/currencies.csv[]
+----
+
+Create `settings.gradle`:
+
+[source,groovy]
+----
+include::{example}/settings.gradle[]
+----
+
+Create `build.gradle`. The generator has its own source set: your program needs neither Genovify nor Kotlin to run.
+
+[source,groovy]
+----
+include::{example}/build.gradle[tags=**;!test]
+----
+
+Create the Gradle wrapper:
+
+[source,shell]
+----
+gradle wrapper --gradle-version 9.8.2
+----
+
+== Write the generator
+
+Create `src/generator/kotlin/example/GenerateCurrency.kt`:
+
+[source,kotlin]
+----
+include::{example}/src/generator/kotlin/example/GenerateCurrency.kt[tags=**;!jbang]
+----
+<1> A Java type, with its qualified name. Used in a text or as a parameter, it gives the simple name and adds the import.
+<2> Reads the data, and writes the file in the source folder.
+<3> Describes the file, and returns it. There is also `javaClass`, `javaInterface` and `javaRecord`.
+<4> An ordinary loop of Kotlin. It runs in the generator, and calls `constant` once for each line of the table.
+<5> `literal` gives a text of the generated code, with its quotes: `"Swiss Franc"`.
+<6> Adds a field, and returns it. `$label` in a text is then the name of this field.
+<7> A statement of the generated code, written as text.
+<8> The statements with a block or a name have a function: `if_`, `return_`, `localVar`. The underscore is for the words that Kotlin or Java reserve.
+
+== Run the generator
+
+[source,shell]
+----
+./gradlew generate
+----
+
+It writes `src/main/java/example/Currency.java`:
+
+[source,java]
+----
+include::{example}/src/main/java/example/Currency.java[]
+----
+
+== Use the generated code
+
+It is a class as any other. Create `src/main/java/example/Main.java`:
+
+[source,java]
+----
+include::{example}/src/main/java/example/Main.java[]
+----
+
+[source,shell]
+----
+./gradlew run
+----
+
+----
+Swiss Franc: 1234.57 CHF
+Euro: 1234.57 EUR
+Japanese Yen: 1235 JPY
+----
+
+Commit the generated file with the rest: the project compiles without running the generator, and git shows what a change of the generator does.
+
+== Change something
+
+Add the line `USD,US Dollar,2` to `currencies.csv`, and run `./gradlew generate run`. The enum has a new constant.
+
+Now make a mistake in the generator, and run it again. Undo each mistake before the next one:
+
+* Rename `val rounded` to `val result`, without the text `"$rounded + .."`: the generator does not compile.
+* Declare a second variable `"amount"` with `localVar("amount", DECIMAL)`: the generator stops with `Name already in scope: amount`.
+* Write `"$amount.setScal(..)"`: nothing stops the generator, the name of a method is text. `./gradlew generate run` fails when it compiles `Currency.java`.
+
+The last one is the limit to know: **compile the generated code** in your build, as this project does. The generator is not compiled with `Currency.java`, so it can always run again and repair it.
+
+== Next
+
+* xref:java-dsl.adoc[Write Java code]: types, declarations, statements, lambdas, and your own reusable parts
+* xref:integration.adoc[Generate in your build]: delete the old files, check in a test that the generated files are up to date, and use a formatter
+* xref:java-coverage.adoc[Java coverage]: the function for each element of the Java syntax
+* xref:other-languages.adoc[Kotlin and TypeScript]: generate Kotlin or TypeScript

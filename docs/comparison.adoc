@@ -1,0 +1,209 @@
+= Comparison with other ways to generate code
+:url-velocity: https://velocity.apache.org
+:url-mustache: https://github.com/spullara/mustache.java
+:url-handlebars: https://github.com/jknack/handlebars.java
+:url-qute: https://quarkus.io/guides/qute
+:url-javapoet: https://github.com/palantir/javapoet
+:url-javaparser: https://javaparser.org
+:url-gizmo: https://github.com/quarkusio/gizmo
+
+There are many ways to generate Java source code. This page compares them on the same task, to help you choose, also when the best choice for you is not Genovify.
+
+Genovify is a Kotlin library to write generators which have the shape of the code they generate: a block of the generator for a block of Java, a variable for a variable. <<genovify,Its version of the task>> is at the end of the page.
+
+The generated class is the same for all. It uses three other classes, `Account`, `AccountService` and `NotFoundException`:
+
+[source,java]
+----
+public class AccountReader {
+
+    public Account load(AccountService accountService, String id) {
+        Account account = accountService.read(id);
+        if (account == null) {
+            throw new NotFoundException(id);
+        }
+        return account;
+    }
+}
+----
+
+In the examples, a name in upper case such as `ACCOUNT` or `NOT_FOUND` is a variable of the generator, which has the type of the generated code.
+
+== In short
+
+[cols="3,5"]
+|===
+|Your case |A good choice
+
+|A long text where a few names change |A template engine: {url-qute}[Qute], or {url-velocity}[Velocity] in strict mode
+|A few lines, once |A text of your language, without any library
+|A generator with loops and conditions, whose result is read and committed |**Genovify**
+|The same, and the generator must be in Java |{url-javapoet}[JavaPoet], with a formatter after it
+|Read or change existing source code |{url-javaparser}[JavaParser]
+|Bytecode, without source files |{url-gizmo}[Gizmo 2]
+|===
+
+== Four questions
+
+. **Is a variable of the generated code linked to a variable of the generator?** If yes, a typo does not compile, and _Rename_ and _Find usages_ work in the generator.
+. **When is a wrong name of a variable found?**
+. **Who writes the imports**, and what happens when two types have the same simple name?
+. **Who decides the layout?** A generated file which is read should not need a formatter.
+
+[cols="2,3,3,3,3"]
+|===
+|Approach |Linked variables |A wrong variable is found |Imports |Layout
+
+|Concatenation |by convention |when the generator is compiled, if the convention is followed |by hand |yours
+|Template engine |no |when it runs, or **not at all**: see below |by hand |yours
+|{url-javapoet}[JavaPoet] |partly: `$N`, by position |when the generator is compiled |managed, with the conflicts |imposed, without groups of imports
+|{url-javaparser}[JavaParser] |no, if the bodies are text |not by the generator |by hand, without the conflicts |imposed by its printer
+|{url-gizmo}[Gizmo 2] |yes, with their scope |when the generator is compiled |not needed |not needed
+|**Genovify** |yes, with their scope |when the generator is compiled |managed, with the conflicts |readable by default, some options
+|===
+
+None of them checks everything. In particular, Genovify does not check the name of a method, or anything else which is written as text: the generated code must be compiled.
+
+== Concatenation of texts
+
+[source,java]
+----
+out.append("        " + type + " " + account + " = " + service + ".read(" + id + ");\n");
+----
+
+No library, and total freedom. The generated code is hard to see between the quotes, and nothing prevents a name from being written directly in the text.
+
+A string template of Kotlin is easier to read: `"$service.read($id)"`. Genovify starts from there, and adds what a text does not have: declarations, scopes, imports, indentation.
+
+== Template engines
+
+{url-velocity}[Velocity], {url-mustache}[Mustache], {url-handlebars}[Handlebars], {url-qute}[Qute]. With Qute:
+
+----
+public {java.type(Account)} load({java.type(Service)} {service}, String {id}) {
+    {java.type(Account)} {account} = {service}.read({id});
+    if ({account} == null) {
+        throw new {java.type(NotFound)}({id});
+    }
+    return {account};
+}
+----
+
+The template looks like the result, and can be read without knowing the generator. This is the best choice for much fixed text and little logic.
+
+A template knows nothing about Java. The imports need a function that you write, here `java.type`. A condition inside a line is hard to read. And the engines are made for HTML pages,
+so some defaults are dangerous for source code:
+
+[cols="2,2,2,2,2"]
+|===
+| |{url-velocity}[Velocity 2.5] |{url-mustache}[Mustache.java 0.9.14] |{url-handlebars}[Handlebars.java 4.6.1] |{url-qute}[Qute 3.40]
+
+|A name which does not exist |written as it is; an error in strict mode |**writes nothing** |**writes nothing** |an error
+|`List<String>` |correct |`List\&lt;String\&gt;` |`List\&lt;String\&gt;` |correct
+|===
+
+Mustache and Handlebars need another escaping strategy. With Velocity, `$service.read($id)` calls the method on the object of the generator: write `${service}.read($id)`.
+
+== JavaPoet
+
+[source,java]
+----
+MethodSpec.methodBuilder("load")
+        .addModifiers(Modifier.PUBLIC)
+        .returns(ACCOUNT)
+        .addParameter(service)
+        .addParameter(id)
+        .addStatement("$T $N = $N.read($N)", ACCOUNT, account, service, id)
+        .beginControlFlow("if ($N == null)", account)
+        .addStatement("throw new $T($N)", NOT_FOUND, id)
+        .endControlFlow()
+        .addStatement("return $N", account)
+        .build()
+----
+
+{url-javapoet}[JavaPoet] is the closest to Genovify: the structure is code, the statements are text, the imports are managed. The differences:
+
+* The values are matched by position. `"$N.read($N)", id, service` gives `id.read(accountService)`, without an error.
+* A block is opened and closed by two calls. In Genovify it is a block of the generator, and its variables do not exist outside.
+* The layout is fixed, without groups of imports: a formatter is often needed after it.
+* It is a Java library, for generators in Java. Genovify needs Kotlin.
+
+https://github.com/square/javapoet[The project of Square] has had no release since 2020. {url-javapoet}[The fork of Palantir] is active.
+
+== JavaParser
+
+{url-javaparser}[JavaParser] reads Java code as a tree, changes it, and prints it. It can also build a file, with the bodies as text:
+
+[source,java]
+----
+cu.addClass("AccountReader")
+        .addMethod("load", Keyword.PUBLIC)
+        .setType("Account")
+        .setBody(StaticJavaParser.parseBlock("{ Account account = accountService.read(id); .. }"));
+----
+
+It knows all the syntax, and refuses a body which is not valid when the generator runs. It is the right tool to change existing code, which Genovify can not do.
+
+To write new files it is less comfortable: the printer chooses the layout, for example chained calls on one line, and the conflicts of imports are not handled.
+
+Both work together: the tests of Genovify use JavaParser to check that all the syntax can be generated.
+
+[#gizmo]
+== Gizmo
+
+{url-gizmo}[Gizmo 2] is the library of Quarkus to generate bytecode:
+
+[source,java]
+----
+mc.body(b0 -> {
+    LocalVar account = b0.localVar("account", b0.invokeInterface(READ, service, id));
+    b0.ifNull(account, b1 -> {
+        b1.throw_(b1.new_(ConstructorDesc.of(NOT_FOUND, STRING), id));
+    });
+    b0.return_(account);
+});
+----
+
+There is no source file to read, so it answers another need. But the way to write a generator is the model of Genovify: `localVar` declares a variable and returns it, a block is a lambda.
+
+The main difference is the expressions, which are text in Genovify. If you know Gizmo:
+
+[cols="1,2"]
+|===
+|Gizmo |Genovify
+
+|Statements, kinds of types |The same functions, or close to them
+|Expressions: `add`, `eq`, `invokeVirtual`, `new_`, `cast`, ... |text
+|`exprEquals`, `exprHashCode`, `exprToString`, arrays |`equalsAndHashCode`, `toStringOf` in `genovify-java-beans`
+|`autoClose`, `locked` |`tryWith`, `try_` with `finally_`
+|`withList`, `withMap`, `withString`, ... |text
+|`line`, `goto_`, memory fences, dynamic constants |specific to bytecode
+|===
+
+[#genovify]
+== Genovify
+
+[source,kotlin]
+----
+method("load", returns = ACCOUNT) {
+    val service = parameter("accountService", SERVICE)
+    val id = parameter("id", STRING)
+    body {
+        val account = localVar("account", ACCOUNT, "$service.read($id)")
+        if_("$account == null") {
+            throw_(NOT_FOUND, id)
+        }
+        return_(account)
+    }
+}
+----
+
+To try it, start with the xref:user-guide.adoc[user guide]. What it does not do well:
+
+* The generators must be written in Kotlin.
+* An expression is not checked when the generator runs, only when the generated code is compiled.
+* It writes files, and can not read or change existing ones.
+* It is young. JavaPoet and the template engines have been used for years.
+
+The reasons of these choices are in the xref:adr/index.adoc[decision records], in particular xref:adr/0003-text-instead-of-a-syntax-tree.adoc[ADR 3] and
+xref:adr/0006-structure-is-code-expressions-are-text.adoc[ADR 6].

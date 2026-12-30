@@ -1,0 +1,24 @@
+= 11. The generated files are compiled and run by the tests
+
+*Status:* accepted +
+*Date:* 2026-12-27
+
+== Context
+
+The tests of Genovify run generators, and compare the files that they write with the _expected files_, which are committed.
+
+Comparing the generated text with an expected text does not find a missing import or a syntax error.
+
+If the expected files are compiled with the tests, a broken generated file prevents the compilation of the test which would repair it.
+
+== Decision
+
+* The expected files are real sources, in `src/fixture`.
+* `test` runs the generators and does not depend on `src/fixture`. On a difference the file is updated, then the test fails.
+* `fixtureTest` compiles `src/fixture` and runs the generated code.
+
+== Consequences
+
+* A change of a generator is reviewed in the diff of the generated files.
+* After a change, the build has to be run twice. The second run passes if the result is stable.
+* The build needs Java 21, to compile the patterns in a `switch`. The libraries still run on Java 17.

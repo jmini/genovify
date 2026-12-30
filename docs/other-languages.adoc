@@ -1,0 +1,96 @@
+= Kotlin and TypeScript
+
+Genovify is a Kotlin library to write _generators_: programs which write source files. It is made to generate Java. Two proofs of concept generate Kotlin and TypeScript in the same way: a function for what has a block or declares a name, text for the expressions, and types which bring their import.
+xref:java-dsl.adoc[Write Java code] explains these principles.
+
+The two modules only have the most common declarations and statements, the rest is free text. They are not published: to try them, clone https://github.com/{gh-repo-owner}/{gh-repo-name}[the project] and start from their tests.
+
+== Kotlin
+
+=== A first file
+
+[source,kotlin,indent=0]
+----
+include::../genovify-kotlin/src/test/kotlin/fr/jmini/genovify/kotlin/KotlinFileTest.kt[tag=kotlin]
+----
+
+[%collapsible]
+.The generated file, with some declarations that the example does not show
+====
+[source,kotlin]
+----
+include::../genovify-kotlin/src/fixture/kotlin/fixture/Accounts.kt[]
+----
+====
+
+=== Type parameters, annotations and `try`
+
+[source,kotlin,indent=0]
+----
+include::../genovify-kotlin/src/test/kotlin/fr/jmini/genovify/kotlin/KotlinFileTest.kt[tag=kotlin-generics]
+----
+
+[%collapsible]
+.The generated file, with some declarations that the example does not show
+====
+[source,kotlin]
+----
+include::../genovify-kotlin/src/fixture/kotlin/fixture/Cache.kt[]
+----
+====
+
+=== What is missing
+
+* Secondary constructors
+* Properties with accessors
+* Type parameters with several bounds
+* `lambda` outside of a block
+
+== TypeScript
+
+=== A first file
+
+[source,kotlin,indent=0]
+----
+include::../genovify-typescript/src/test/kotlin/fr/jmini/genovify/typescript/TypeScriptFileTest.kt[tag=typescript]
+----
+
+[%collapsible]
+.account.ts
+====
+[source,typescript]
+----
+include::../genovify-typescript/src/fixture/typescript/account/model/account.ts[]
+----
+====
+
+[%collapsible]
+.account-service.ts, with some declarations that the example does not show
+====
+[source,typescript]
+----
+include::../genovify-typescript/src/fixture/typescript/account/account-service.ts[]
+----
+====
+
+=== Type parameters, `extends`, `async` and `try`
+
+[source,kotlin,indent=0]
+----
+include::../genovify-typescript/src/test/kotlin/fr/jmini/genovify/typescript/TypeScriptFileTest.kt[tag=typescript-generics]
+----
+
+[%collapsible]
+.The generated file, with some declarations that the example does not show
+====
+[source,typescript]
+----
+include::../genovify-typescript/src/fixture/typescript/cache/cache.ts[]
+----
+====
+
+=== What is missing
+
+* Decorators
+* Default exports
+* Type parameters of `type_`

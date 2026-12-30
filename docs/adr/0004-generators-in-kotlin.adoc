@@ -1,0 +1,19 @@
+= 4. Write the DSL and the generators in Kotlin
+
+*Status:* accepted +
+*Date:* 2026-12-27
+
+== Context
+
+The _DSL_ is the functions of Genovify, such as `method` or `if_`. A generator written with them is a Kotlin program, and the code that it generates is Java.
+
+String templates are what makes `"$service.read($id)"` readable. Java has none. Blocks as lambdas with a receiver, named arguments and default values also matter for a DSL.
+
+== Decision
+
+The libraries and the generators are written in Kotlin. There is no Java code in the libraries, and no API designed for Java callers.
+
+== Consequences
+
+* The projects which use Genovify need the Kotlin compiler for their generators, for example only in their tests. The generated code does not depend on Kotlin or on Genovify.
+* `$` is frequent in the text: a real `$` is written `\$`.

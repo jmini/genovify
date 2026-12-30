@@ -1,0 +1,14 @@
+plugins {
+    id 'buildlogic.dokka-conventions'
+    id 'buildlogic.fixture-conventions'
+    id 'fr.jmini.gradle.published-conventions'
+}
+
+description = 'Kotlin DSL to generate Java source code'
+
+dependencies {
+    api project(':genovify-core')
+
+    testImplementation project(':genovify-testing')
+    testImplementation libs.javaparser.core
+}

@@ -1,0 +1,12 @@
+plugins {
+    id 'buildlogic.dokka-conventions'
+    id 'buildlogic.fixture-conventions'
+}
+
+description = 'Proof of concept: Kotlin DSL to generate Kotlin source code'
+
+dependencies {
+    api project(':genovify-core')
+
+    testImplementation project(':genovify-testing')
+}

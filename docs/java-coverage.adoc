@@ -1,0 +1,98 @@
+= Java coverage
+
+With Genovify, a _generator_ is a Kotlin program which writes Java files, with functions such as `method` or `if_`: the _DSL_. This page has the function for each element of the Java syntax. The explanations and the examples are in xref:java-dsl.adoc[Write Java code].
+
+"Text" means that there is no function: write it as in Java, for example `"$service.read($id)"`. The structure has functions, the expressions are text: xref:adr/0006-structure-is-code-expressions-are-text.adoc[ADR 6] says why.
+
+If a text declares a name, `binding` makes a variable of the generator from it, to use it in the statements which follow:
+
+[source,kotlin]
+----
+val number = binding("number", "java.lang.Number")
+if_("!($value instanceof ${type("java.lang.Number")} $number)") { return_(0) }
+return_("$number.intValue()")
+----
+
+The test `JavaSyntaxTest` checks this: it parses the generated files with https://javaparser.org[JavaParser], and expects each kind of node of its syntax tree.
+
+== Files and types
+
+[cols="2,3,1"]
+|===
+|Java |DSL |Since Java
+
+|File with several types |`javaFile` |
+|Class, interface, enum |`javaClass`, `javaInterface`, `javaEnum`; `class_`, `interface_`, `enum_` inside a type or a block |
+|Annotation type |`javaAnnotationType`, `annotationType`, `element` |
+|Record, compact constructor |`javaRecord`, `record_`, `component`, `compactConstructor` |16
+|Sealed types |`modifiers = SEALED`, `permits_` |17
+|`package-info.java` |`javaPackageInfo` |
+|`module-info.java` |`javaModuleInfo` |9
+|Import, static import |`type`, `staticImport` |
+|Import with `*`, `import module` |not supported |
+|File without class |not supported |25
+|===
+
+== Members
+
+[cols="2,3,1"]
+|===
+|Java |DSL |Since Java
+
+|Field |`field` |
+|Method, constructor |`method`, `constructor` |
+|Parameter, receiver parameter, `throws` |`parameter`, `receiver`, `throws_` |
+|Type parameters and bounds |`typeParameter` |
+|Initializers |`staticInitializer`, `instanceInitializer` |
+|Enum constant, with a body |`constant` |
+|Annotation, nested annotation |`annotation`, `annotationOf` |
+|Annotation of a type |text of the type: `"@com.foo.Nullable java.util.Map.Entry"` |
+|Javadoc |`javadoc`, `javadocText` for a plain text |
+|Javadoc in Markdown |`markdownJavadoc` |23
+|Comment |`comment`, `JavaOptions.fileComment` |
+|Several variables in a declaration: `int a, b;` |text, with `binding` for the names |
+|===
+
+== Statements
+
+[cols="2,3,1"]
+|===
+|Java |DSL |Since Java
+
+|Local variable |`localVar` |
+|`var` |`type = "var"` |10
+|`if` / `else if` / `else` |`if_`, `elseIf`, `else_` |
+|`if` with `instanceof Type name` |`ifInstanceOf` |16
+|`for`, `for` each |`for_`, `forEach` |
+|`while`, `do` |`while_`, `doWhile` |
+|`break`, `continue`, labels |`break_`, `continue_`, `label` |
+|`switch` with arrows |`switch_`, `case_`, `caseOf`, `default_`, `defaultOf` |14
+|`switch` with colons |`switch_(arrows = false)` |
+|Patterns in a `switch` |`caseType`, `casePattern` |21
+|`try`, `catch`, `finally` |`try_`, `catch_`, `finally_` |
+|`try` with resources |`tryWith`, `resource` |7
+|`return`, `throw`, `yield`, `assert` |`return_`, `throw_`, `yield_`, `assert_` |
+|`this(..)`, `super(..)` |`this_`, `super_` |
+|`synchronized`, block |`synchronized_`, `block_` |
+|Local class, interface, enum, record |`class_`, `interface_`, `enum_`, `record_` |16
+|Expression as a statement, assignment |text, with `code` |
+|===
+
+== Expressions
+
+[cols="2,3,1"]
+|===
+|Java |DSL |Since Java
+
+|Lambda |`lambda`, `lambdaOf`, `typedLambda` |8
+|`switch` as an expression |`switchOf` |14
+|Anonymous class |`anonymousClass` |
+|Literals |`literal` |
+|Text block |`textBlock` |15
+|Array initializer |`array`, `arrayLines` |
+|Pattern in an expression |text, with `binding` for the names |16
+|Unnamed variable `+_+` |`+"_"+` as a name, can be used several times |22
+|Calls, one per line |`chain` |
+|Arguments of a call, one per line |`argumentLines` |
+|Call, field access, operator, cast, `new`, array access, conditional, method reference, class literal |text |
+|===

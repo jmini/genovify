@@ -1,0 +1,21 @@
+= 5. A variable of the generated code is a variable of the generator
+
+*Status:* accepted +
+*Date:* 2026-12-27
+
+== Context
+
+In `val account = localVar("account", ..)`, the text `"account"` is the name in the generated code, and `val account` is a variable of the generator.
+
+In a template or in a text, the name of a generated variable is repeated each time it is used. A typo is found when the generated code is compiled, and the IDE can neither find the usages nor rename.
+
+== Decision
+
+Each function which declares a name returns it, or gives it to the nested block: variables, parameters, fields, enum constants, labels, type parameters and types.
+The generator keeps it in a variable, and uses this variable everywhere: `"$account.id()"`.
+
+== Consequences
+
+* A typo, or a variable used out of its scope, is a compilation error of the generator.
+* A name declared twice is an error when the generator runs, also in a nested block. This is stricter than Java for lambdas and anonymous classes: hiding a name is an accident in a generator. Only a field can be hidden, by a parameter or a local variable with the same name.
+* The name of a method in a text (`.read(`) is not checked.

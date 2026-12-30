@@ -1,0 +1,32 @@
+= 2. Semantic versioning
+
+*Status:* accepted +
+*Date:* 2026-12-27
+
+== Context
+
+The _DSL_ is the functions of Genovify, such as `method` or `if_`.
+
+The users of Genovify need to know if a new version can break their generators. A generator depends on two things: the functions of the DSL, and the text which they write.
+The generated files are often committed and compared by a test, so a different layout is visible to the users even when the code means the same.
+
+== Decision
+
+The versions follow https://semver.org[Semantic Versioning 2.0.0], from `1.0.0`. All the modules are released together, with the same version.
+
+[cols="1,4"]
+|===
+|Version |What can change
+
+|Major |A public function or class is removed, or changes in a way that a generator does not compile or the generated code means something else
+|Minor |New functions. The generated text can differ, for example the layout or the order of the imports, but the code means the same
+|Patch |Corrections. The generated text only changes where it was wrong
+|===
+
+The public API is what is `public` in the published modules. The proofs of concept, `genovify-kotlin` and `genovify-typescript`, are not published, and not covered.
+
+== Consequences
+
+* `explicitApi()` matters: what is public by mistake can only be removed in a major version.
+* After a minor update, a project runs its generators again and commits the difference.
+* A change of the layout (xref:0010-fixed-layout.adoc[ADR 10]) needs at least a minor version.

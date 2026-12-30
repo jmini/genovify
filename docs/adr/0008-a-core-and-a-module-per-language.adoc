@@ -1,0 +1,23 @@
+= 8. A core, and a module for each generated language
+
+*Status:* accepted +
+*Date:* 2026-12-27
+
+== Context
+
+The _DSL_ is the functions of Genovify, such as `method` or `if_`.
+
+Generating TypeScript or Kotlin needs the same principles: names, scopes, blocks, imports. Is the DSL really specific to Java?
+
+== Decision
+
+`genovify-core` has what does not depend on the language, and each language has its module. Java is the complete one.
+`genovify-kotlin` and `genovify-typescript` are proofs of concept: they check that the core does not depend on Java.
+
+A concept goes to the core when at least two languages use it the same way.
+
+== Consequences
+
+* The names, the scopes, the references, `if`, `while` and the layout are shared: about 270 lines.
+* The types, the imports and the declarations are specific. A common model of a "class" would be the smallest common part of the languages.
+* The proofs of concept have similar functions (`function_`, `parameter`). They will be compared again if one of them becomes a real module.

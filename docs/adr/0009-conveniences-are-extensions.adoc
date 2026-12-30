@@ -1,0 +1,31 @@
+= 9. The conveniences are extension functions, outside of the Java module
+
+*Status:* accepted +
+*Date:* 2026-12-27
+
+== Context
+
+The _DSL_ is the functions of Genovify, such as `method` or `if_`. The module for Java is `genovify-java`. A _convenience_ is a function which writes several elements of the code at once, for example a getter. The rest of the documentation calls it a _reusable part_.
+`JavaBlock` is the class behind a block of statements, and `Variable` a variable of the generated code.
+
+The same parts of generated code come back often: the check of a null value, a getter, a whole bean. With many of them, the Java module would lose its simple rule (xref:0006-structure-is-code-expressions-are-text.adoc[ADR 6]).
+
+== Decision
+
+`genovify-java` has the elements of the language only. A convenience is an extension function, in the project which needs it or in another module, such as `genovify-java-beans`.
+
+A convenience on a variable uses a context parameter to find the block:
+
+[source,kotlin]
+----
+context(block: JavaBlock)
+fun Variable.standardNullCheck(id: Any) { .. }
+
+found.standardNullCheck(id)
+----
+
+== Consequences
+
+* The conveniences only use the public API: what they need and do not find is missing in the DSL.
+* Context parameters need Kotlin 2.4. An extension of `JavaBlock` does the same with an older version: `standardNullCheck(found, id)`.
+* A `Variable` knows its name and its type, for such functions.

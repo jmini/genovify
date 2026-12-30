@@ -1,0 +1,35 @@
+= 7. Types are references, resolved when the file is rendered
+
+*Status:* accepted +
+*Date:* 2026-12-27
+
+== Context
+
+A _creator_ is the object on which the functions of a block are called, for example `ClassCreator` in `javaClass(..) { }`,
+and _free text_ is code given to the function `code(..)`, which is written as it is.
+
+A type in the generated code is a simple name and an import. The name to write depends on the rest of the file: two types can have the same simple name.
+
+The obvious solution is a function of the creator, which registers the import and returns the name to write. The decision is then taken at the first usage:
+
+* a type declared later in the file with the same simple name makes this decision wrong
+* a type can not be shared between files, and a reusable part of a generator needs the creator only to write a type
+* free text which uses `Integer` is wrong if another `Integer` was imported before
+
+== Decision
+
+`type("com.foo.Bar")` does not depend on a file. Its text is a marker with the qualified name, between two characters of the Unicode private use area.
+The markers are replaced when the whole file is known.
+
+== Consequences
+
+* `val ACCOUNT = type("com.foo.Account")` is used in any text: `"new $ACCOUNT($id)"`. This is the same principle as xref:0005-generated-variable-is-a-variable-of-the-generator.adoc[ADR 5].
+* The types declared in the file, those of the same package and of `java.lang` have priority for the simple name.
+* A member type is written with its top level type, which is imported: `Map.Entry`. `Entry` or `Builder` alone says little, and two `Builder` would be in conflict.
+The top level type is recognized by the upper case of the names: the usual naming conventions are expected.
+* The annotations in the text of a type are moved to its last name, `Map.@Nullable Entry`. Those of `annotation(..)` are not moved: the generator
+does not know if they are allowed on a type.
+* The text of a creator is not final before the file is rendered. A generator which transforms such a text (length, upper case) sees the markers.
+`literal` replaces them with the qualified names.
+* A marker which was cut is an error when the file is rendered: it would be written as an invisible character. The other transformations are not detected.
+* The characters `U+E000` and `U+E001` can not be written in a generated file. In a string literal, use their escape sequence.

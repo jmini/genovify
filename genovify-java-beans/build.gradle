@@ -1,0 +1,13 @@
+plugins {
+    id 'buildlogic.dokka-conventions'
+    id 'buildlogic.fixture-conventions'
+    id 'fr.jmini.gradle.published-conventions'
+}
+
+description = 'Generates Java beans on top of the Genovify Java DSL'
+
+dependencies {
+    api project(':genovify-java')
+
+    testImplementation project(':genovify-testing')
+}
